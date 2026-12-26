@@ -1,0 +1,1547 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>游泳记录 · Swim Log</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='0.9em' font-size='90'%3E%F0%9F%8F%8A%3C/text%3E%3C/svg%3E">
+<style>
+:root{
+  --primary:#0e9bb5; --primary-dark:#0b7f96; --accent:#ff8a3d;
+  --ink:#17323c; --muted:#6b8694; --line:#e3eef2; --bg:#eef6f9; --card:#ffffff;
+  --ch-grid:#e3eef2; --ch-text:#8aa3ae; --ch-muted:#5b7684; --head:#2c4e5c;
+  --row-hover:#f2f9fb; --input-bg:#fbfeff; --input-bd:#cfe0e6;
+  --btn2-bg:#f4f9fb; --btn2-tx:#3f6270;
+  --banner-bg:#fff7ee; --banner-bd:#ffdcae; --banner-tx:#8a5a1e;
+  color-scheme:light;
+}
+html[data-theme="dark"]{
+  --primary:#2fb3cc; --primary-dark:#5cc8dd;
+  --ink:#dceaf1; --muted:#7fa0ae; --line:#23454f; --bg:#0d1e26; --card:#15303c;
+  --ch-grid:#23454f; --ch-text:#7fa0ae; --ch-muted:#9db8c4; --head:#cfe6ee;
+  --row-hover:#1a3a47; --input-bg:#0f252e; --input-bd:#2a4c58;
+  --btn2-bg:#1a3a47; --btn2-tx:#9db8c4;
+  --banner-bg:#2a2416; --banner-bd:#5a4a20; --banner-tx:#e8c882;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:"PingFang SC","Microsoft YaHei","Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5}
+.wrap{max-width:1080px;margin:0 auto;padding:0 16px}
+header{background:linear-gradient(135deg,var(--primary),#0a6f86);color:#fff;padding:18px 0 16px}
+header .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header h1{margin:0;font-size:21px;font-weight:700;letter-spacing:.5px}
+header .sub{font-size:12px;opacity:.85;margin-top:2px}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.btn{border:1px solid rgba(255,255,255,.55);background:rgba(255,255,255,.14);color:#fff;border-radius:9px;padding:7px 13px;font-size:13px;cursor:pointer;transition:.15s}
+.btn:hover{background:rgba(255,255,255,.28)}
+.btn.primary{background:#fff;color:var(--primary-dark);border-color:#fff;font-weight:600}
+.btn.primary:hover{background:#e8f7fb}
+main{padding:16px 0 20px}
+.banner{background:var(--banner-bg);border:1px solid var(--banner-bd);color:var(--banner-tx);border-radius:12px;padding:10px 14px;font-size:13px;margin-bottom:14px}
+.banner b{color:var(--banner-tx)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.stat{background:var(--card);border-radius:14px;padding:14px 16px;box-shadow:0 1px 4px rgba(16,60,72,.08)}
+.stat .l{font-size:12px;color:var(--muted)}
+.stat .v{font-size:23px;font-weight:700;color:var(--primary-dark);margin-top:2px}
+.stat .v .u{font-size:12px;font-weight:400;color:var(--muted);margin-left:3px}
+.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px;margin:14px 0}
+.card{background:var(--card);border-radius:14px;padding:16px;box-shadow:0 1px 4px rgba(16,60,72,.08);margin-bottom:12px}
+.charts .card{margin-bottom:0}
+.card h3{margin:0 0 10px;font-size:15px;color:var(--head)}
+.pb-grid{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:12px;margin:14px 0}
+@media (max-width:900px){.pb-grid{grid-template-columns:1fr 1fr}}
+@media (max-width:640px){.pb-grid{grid-template-columns:1fr}}
+.pb-item{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px dashed var(--line);font-size:13px;color:var(--ch-muted)}
+.pb-item:last-child{border-bottom:none}
+.pb-item .v{font-weight:700;color:var(--primary-dark);font-size:15px;text-align:right;white-space:nowrap}
+.pb-item .d{color:var(--muted);font-size:11px;font-weight:400;margin-top:1px}
+.ring-wrap{display:flex;flex-direction:column;align-items:center;gap:8px}
+.goal-row{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
+.goal-row input{width:80px;border:1px solid var(--input-bd);border-radius:8px;padding:4px 8px;font-size:12px;color:var(--ink);background:var(--input-bg)}
+.streak{font-size:13px;color:#c96a10;font-weight:600}
+.poster{width:100%;max-width:330px;border-radius:14px;box-shadow:0 6px 24px rgba(0,0,0,.3)}
+.btn.gold{background:linear-gradient(90deg,#ffd982,#ffab5e);color:#5a3200;border:none;font-weight:700}
+.btn.gold:hover{filter:brightness(1.06);background:linear-gradient(90deg,#ffd982,#ffab5e)}
+/* ===== 年度报告 ===== */
+.report-mask{position:fixed;inset:0;z-index:60;display:none;background:radial-gradient(1100px 700px at 72% -12%,#0e4c6e,transparent),linear-gradient(165deg,#032840,#065a80 55%,#032840);color:#eaf6fb;overflow:hidden;cursor:pointer;font-family:inherit}
+.report-mask.open{display:block}
+.report-bubbles i{position:absolute;bottom:-70px;border-radius:50%;background:radial-gradient(circle at 30% 30%,rgba(255,255,255,.35),rgba(255,255,255,.06));animation:rise linear infinite}
+@keyframes rise{to{transform:translateY(-120vh)}}
+.report-bubbles i:nth-child(1){left:5%;width:22px;height:22px;animation-duration:10s}
+.report-bubbles i:nth-child(2){left:16%;width:12px;height:12px;animation-duration:14s;animation-delay:2s}
+.report-bubbles i:nth-child(3){left:28%;width:30px;height:30px;animation-duration:12s;animation-delay:5s}
+.report-bubbles i:nth-child(4){left:44%;width:14px;height:14px;animation-duration:16s;animation-delay:1s}
+.report-bubbles i:nth-child(5){left:58%;width:24px;height:24px;animation-duration:11s;animation-delay:6s}
+.report-bubbles i:nth-child(6){left:70%;width:10px;height:10px;animation-duration:15s;animation-delay:3s}
+.report-bubbles i:nth-child(7){left:82%;width:28px;height:28px;animation-duration:13s;animation-delay:4s}
+.report-bubbles i:nth-child(8){left:92%;width:16px;height:16px;animation-duration:12s;animation-delay:7s}
+.report-close{position:absolute;top:14px;right:16px;z-index:5;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.25);color:#eaf6fb;border-radius:10px;padding:6px 12px;font-size:14px;cursor:pointer}
+.report-close:hover{background:rgba(255,255,255,.22)}
+.report-stage{position:absolute;inset:0}
+.rslide{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:28px;opacity:0;transform:translateY(46px) scale(.96);transition:all .55s cubic-bezier(.2,.7,.2,1);pointer-events:none}
+.rslide.on{opacity:1;transform:none;pointer-events:auto}
+.r-num{font-size:62px;font-weight:800;line-height:1.15;background:linear-gradient(90deg,#7fe3ff,#ffd982);-webkit-background-clip:text;background-clip:text;color:transparent}
+.r-big{font-size:30px;font-weight:700;color:#eaf6fb}
+.r-sub{font-size:15px;color:#9cc8da;max-width:640px}
+.r-sub b{color:#ffd982}
+.r-tag{font-size:14px;color:#ffe9b0;letter-spacing:2px}
+.r-chips{display:flex;gap:14px;flex-wrap:wrap;justify-content:center}
+.r-chip{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:12px 22px;min-width:150px}
+.r-chip .v{font-size:26px;font-weight:700;color:#7fe3ff}
+.r-chip .l{font-size:12px;color:#9cc8da;margin-top:2px}
+.r-bars{width:min(560px,86%);display:flex;flex-direction:column;gap:12px;margin-top:6px}
+.r-bar .t{display:flex;justify-content:space-between;font-size:13px;color:#cfe6ee;margin-bottom:4px}
+.r-bar .tr{height:10px;background:rgba(255,255,255,.12);border-radius:5px;overflow:hidden}
+.r-bar .tr i{display:block;height:100%;background:linear-gradient(90deg,#7fe3ff,#ffd982);border-radius:5px}
+.r-badges{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;width:min(700px,90%)}
+.r-badge{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:12px 8px}
+.r-badge.off{opacity:.42}
+.r-badge .ic{font-size:30px}
+.r-badge .nm{font-size:14px;font-weight:700;margin:4px 0 2px;color:#ffd982}
+.r-badge .ds{font-size:11px;color:#9cc8da}
+.r-badge .pg{height:5px;background:rgba(255,255,255,.15);border-radius:3px;margin:6px 8px 3px;overflow:hidden}
+.r-badge .pg i{display:block;height:100%;background:#ffd982}
+.report-dots{position:absolute;bottom:16px;left:0;right:0;display:flex;gap:8px;justify-content:center;z-index:4}
+.report-dots i{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.25);transition:.3s}
+.report-dots i.on{background:#ffd982;transform:scale(1.35)}
+.report-next{position:absolute;bottom:38px;left:0;right:0;text-align:center;font-size:12px;color:#9cc8da;animation:rpulse 1.6s infinite;z-index:4}
+@keyframes rpulse{50%{opacity:.35}}
+@media (max-width:640px){.r-badges{grid-template-columns:repeat(2,1fr)}.r-num{font-size:44px}.r-chip{min-width:120px;padding:10px 14px}.r-chip .v{font-size:20px}}
+svg text{font-family:inherit}
+.no-data{color:var(--muted);font-size:13px;text-align:center;padding:34px 0}
+.legend{display:flex;flex-wrap:wrap;gap:12px;margin-top:6px;font-size:12px;color:var(--ch-muted)}
+.legend .dot{width:10px;height:10px;border-radius:3px;display:inline-block;margin-right:5px;vertical-align:-1px}
+.insights ul{margin:0;padding-left:18px}
+.insights li{margin:7px 0;font-size:13.5px;color:var(--head)}
+.insights b{color:var(--primary-dark)}
+.tblwrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px;min-width:980px}
+th{color:var(--muted);font-weight:600;text-align:left;padding:8px 10px;border-bottom:2px solid var(--line);white-space:nowrap;cursor:pointer;user-select:none}
+th .arr{font-size:10px}
+td{padding:9px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+tbody tr:hover{background:var(--row-hover)}
+td .sub{font-size:11px;color:var(--muted);white-space:normal;max-width:230px}
+.badge{display:inline-block;background:#fff1e3;color:#c96a10;border-radius:6px;font-size:10px;padding:1px 6px;margin-left:4px;vertical-align:1px}
+.ops button{border:none;background:none;cursor:pointer;font-size:15px;padding:2px 4px;opacity:.75}
+.ops button:hover{opacity:1}
+.modal-mask{position:fixed;inset:0;background:rgba(9,42,54,.45);display:none;align-items:flex-start;justify-content:center;padding:40px 16px;z-index:50;overflow:auto}
+.modal-mask.open{display:flex}
+.modal{background:#fff;border-radius:16px;max-width:560px;width:100%;padding:22px}
+.modal h3{margin:0 0 14px;font-size:17px}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px}
+.form-grid .full{grid-column:1/-1}
+.field label{display:block;font-size:12px;color:var(--muted);margin-bottom:4px}
+.field input,.field select{width:100%;border:1px solid var(--input-bd);border-radius:8px;padding:8px 10px;font-size:13px;color:var(--ink);background:var(--input-bg)}
+.field input:focus,.field select:focus{outline:none;border-color:var(--primary)}
+.modal-foot{display:flex;justify-content:flex-end;gap:10px;margin-top:16px}
+.btn2{border-radius:9px;padding:8px 18px;font-size:13px;cursor:pointer;border:1px solid var(--line);background:var(--btn2-bg);color:var(--btn2-tx)}
+.btn2.primary{background:var(--primary);border-color:var(--primary);color:#fff;font-weight:600}
+.modal-close{float:right;border:none;background:none;font-size:16px;cursor:pointer;color:var(--muted)}
+.cmp-table{width:100%;border-collapse:collapse;font-size:13px}
+.cmp-table th,.cmp-table td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+.cmp-table th{color:var(--muted);font-weight:600}
+.cmp-table td.num{text-align:right}
+#tooltip{position:fixed;display:none;background:#123540;color:#fff;padding:6px 10px;border-radius:8px;font-size:12px;pointer-events:none;z-index:99;max-width:280px;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+#toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%) translateY(16px);opacity:0;transition:.25s;background:#123540;color:#fff;padding:9px 18px;border-radius:20px;font-size:13px;z-index:99;pointer-events:none}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+#toast.err{background:#b3442e}
+footer{padding:0 0 30px;text-align:center;color:var(--muted);font-size:12px}
+@media (max-width:560px){ header h1{font-size:18px} .stat .v{font-size:20px} }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div>
+      <h1>🏊 游泳记录</h1>
+      <div class="sub">整理 · 统计 · 分析你的每一次游泳</div>
+    </div>
+    <div class="actions">
+      <button class="btn gold" id="btnReport" type="button">🎬 年度报告</button>
+      <button class="btn primary" id="btnAdd" type="button">＋ 添加记录</button>
+      <button class="btn" id="btnExport" type="button">导出数据</button>
+      <button class="btn" id="btnCsv" type="button">导出CSV</button>
+      <button class="btn" id="btnImport" type="button">导入数据</button>
+      <button class="btn" id="btnTheme" type="button">🌙 深色</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="wrap">
+    <div class="banner" id="banner" style="display:none"></div>
+
+    <section class="cards" id="summaryCards"></section>
+
+    <section class="pb-grid">
+      <div class="card" style="margin-bottom:0"><h3>🏆 个人纪录 PB</h3><div id="pbList"></div></div>
+      <div class="card" style="margin-bottom:0"><h3>🎯 本周目标</h3>
+        <div class="ring-wrap">
+          <div id="goalRing"></div>
+          <div class="goal-row">周目标 <input type="number" id="goalInput" min="500" step="500"> 米 <span id="streakTxt" class="streak"></span></div>
+        </div>
+      </div>
+      <div class="card" style="margin-bottom:0"><h3>📅 周/月小结</h3><div id="weekCard"></div></div>
+    </section>
+
+    <section class="charts">
+      <div class="card" style="grid-column:1/-1"><h3>📈 每次距离与配速趋势</h3><div id="chartPace"></div></div>
+      <div class="card" style="grid-column:1/-1"><h3>🗓 打卡热力图（近一年，颜色越深游得越远）</h3><div id="chartHeat"></div></div>
+      <div class="card"><h3>🏔 累计里程</h3><div id="chartCum"></div></div>
+      <div class="card"><h3>🗓 星期分布</h3><div id="chartWeek"></div></div>
+      <div class="card"><h3>❤️ 心率趋势</h3><div id="chartHr"></div></div>
+      <div class="card"><h3>🌀 SWOLF 效率趋势（越低越高效）</h3><div id="chartSwolf"></div></div>
+      <div class="card"><h3>⚡ 训练强度构成（有氧/无氧/燃脂 分钟）</h3><div id="chartTE"></div></div>
+      <div class="card"><h3>🏊 泳姿占比</h3><div id="chartStroke"></div></div>
+    </section>
+
+    <section class="card insights">
+      <h3>🧠 智能分析</h3>
+      <ul id="insightList"></ul>
+    </section>
+
+    <section class="card">
+      <h3>📋 记录列表（点击表头排序）</h3>
+      <div class="tblwrap">
+        <table>
+          <thead id="thead"><tr>
+            <th data-key="date">日期 <span class="arr"></span></th>
+            <th data-key="stroke">泳姿 <span class="arr"></span></th>
+            <th data-key="distance">距离(米) <span class="arr"></span></th>
+            <th data-key="durationSec">时长 <span class="arr"></span></th>
+            <th data-key="pace">配速/100米 <span class="arr"></span></th>
+            <th data-key="calories">千卡 <span class="arr"></span></th>
+            <th data-key="avgHr">平均心率 <span class="arr"></span></th>
+            <th data-key="maxHr">最高心率 <span class="arr"></span></th>
+            <th data-key="swolfAvg">SWOLF 均/佳 <span class="arr"></span></th>
+            <th data-key="laps">趟数 <span class="arr"></span></th>
+            <th>操作</th>
+          </tr></thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer>💾 数据仅保存在本机浏览器（localStorage）· 建议定期「导出数据」备份 · 泳池长度 <input type="number" id="poolInput" min="10" max="100" step="5" style="width:64px;border:1px solid var(--input-bd);border-radius:8px;padding:4px 8px;font-size:12px;color:var(--ink);background:var(--input-bg)"> 米</footer>
+
+<div class="modal-mask" id="mask">
+  <div class="modal">
+    <button class="modal-close" id="btnClose" type="button">✕</button>
+    <h3 id="modalTitle">添加记录</h3>
+    <form id="fForm">
+      <div class="form-grid">
+        <div class="field"><label>日期 *</label><input type="date" id="f-date" required></div>
+        <div class="field"><label>开始时间</label><input type="time" id="f-time" value="09:00"></div>
+        <div class="field"><label>泳姿</label><select id="f-stroke"></select></div>
+        <div class="field"><label>距离（米）*</label><input type="number" id="f-dist" min="1" step="1" required placeholder="如 1020"></div>
+        <div class="field"><label>时长（分钟）*</label><input type="number" id="f-min" min="0" required placeholder="23"></div>
+        <div class="field"><label>时长（秒）*</label><input type="number" id="f-sec" min="0" max="59" required placeholder="18"></div>
+        <div class="field"><label>卡路里（千卡）</label><input type="number" id="f-kcal" min="0" placeholder="317"></div>
+        <div class="field"><label>平均心率</label><input type="number" id="f-avghr" min="60" max="230" placeholder="145"></div>
+        <div class="field"><label>最高心率</label><input type="number" id="f-maxhr" min="60" max="230" placeholder="165"></div>
+        <div class="field"><label>趟数</label><input type="number" id="f-laps" min="1" placeholder="34"></div>
+        <div class="field"><label>总划水（次）</label><input type="number" id="f-strokes" min="1" placeholder="456"></div>
+        <div class="field"><label>SWOLF 平均</label><input type="number" id="f-swavg" min="20" placeholder="54"></div>
+        <div class="field"><label>SWOLF 最佳</label><input type="number" id="f-swbest" min="20" placeholder="44"></div>
+        <div class="field"><label>训练效果评分</label><input type="number" id="f-te" step="0.1" min="0" max="5" placeholder="2.3"></div>
+        <div class="field"><label>有氧时间（分）</label><input type="number" id="f-aer" min="0" step="0.1" placeholder="26.5"></div>
+        <div class="field"><label>无氧时间（分）</label><input type="number" id="f-anaer" min="0" step="0.1" placeholder="10.8"></div>
+        <div class="field"><label>燃脂时间（分）</label><input type="number" id="f-burn" min="0" step="0.1" placeholder="1.3"></div>
+        <div class="field full"><label>备注</label><input type="text" id="f-note" placeholder="泳池、感受、训练内容…"></div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn2" id="btnCopyLast" style="margin-right:auto">📋 复制上一场</button>
+        <button type="button" class="btn2" id="btnCancel">取消</button>
+        <button type="submit" class="btn2 primary">保存</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="modal-mask" id="posterMask">
+  <div class="modal" style="max-width:430px">
+    <button class="modal-close" id="btnPosterClose" type="button">✕</button>
+    <h3>📸 分享海报</h3>
+    <div style="display:flex;justify-content:center"><canvas id="posterCanvas" class="poster"></canvas></div>
+    <div class="modal-foot">
+      <button type="button" class="btn2" id="btnPosterClose2">关闭</button>
+      <button type="button" class="btn2 primary" id="btnPosterSave">⬇ 下载 PNG</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-mask" id="cmpMask">
+  <div class="modal" style="max-width:560px">
+    <button class="modal-close" id="btnCmpClose" type="button">✕</button>
+    <h3>⚖️ 两场对比</h3>
+    <div id="cmpBody"></div>
+    <div class="modal-foot">
+      <button type="button" class="btn2" id="btnCmpClose2">关闭</button>
+    </div>
+  </div>
+</div>
+
+<div class="report-mask" id="reportMask">
+  <div class="report-bubbles"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  <button class="report-close" id="btnReportClose" type="button">✕ 关闭</button>
+  <div class="report-stage" id="reportStage"></div>
+  <div class="report-next" id="reportNextHint">点击任意位置继续 ▸</div>
+  <div class="report-dots" id="reportDots"></div>
+</div>
+
+<input type="file" id="fileInput" accept=".json,application/json" hidden>
+<div id="tooltip"></div>
+<div id="toast"></div>
+
+<script>
+'use strict';
+/* ============ 基础 ============ */
+const STORE_KEY='swim-log-v2';
+const STROKES=['自由泳','蛙泳','蛙自交替','仰泳','蝶泳','混合泳'];
+const PALETTE=['#0e9bb5','#ff8a3d','#4caf7d','#7c6ff0','#e5537e'];
+const WK=['周日','周一','周二','周三','周四','周五','周六'];
+let records=[];
+let editingId=null;
+let sortKey='date', sortDir=-1;
+
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7);}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function paceOf(r){return r.distance>0? r.durationSec/(r.distance/100):0;}
+function sortedAsc(){return [...records].sort((a,b)=>(a.date+' '+(a.time||'')).localeCompare(b.date+' '+(b.time||'')));}
+function dateCN(ds){const p=ds.split('-');return (+p[1])+'月'+(+p[2])+'日';}
+function labelMD(ds){const p=ds.split('-');return (+p[1])+'/'+(+p[2]);}
+function wk(ds){return WK[new Date(ds+'T00:00:00').getDay()];}
+function todayStr(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function niceMax(v){if(v<=0)return 1;const p=Math.pow(10,Math.floor(Math.log10(v)));const d=v/p;const m=d<=1?1:d<=2?2:d<=2.5?2.5:d<=4?4:d<=5?5:d<=8?8:10;return m*p;}
+function fmtDur(sec){sec=Math.round(sec);let h=Math.floor(sec/3600),m=Math.floor((sec%3600)/60),s=sec%60;if(s===60){s=0;m++;}if(m===60){m=0;h++;}return h>0? h+':'+String(m).padStart(2,'0')+':'+String(s).padStart(2,'0') : m+':'+String(s).padStart(2,'0');}
+function fmtDurCN(sec){const m=Math.round(sec/60);return m>=60? Math.floor(m/60)+'小时'+(m%60)+'分' : m+'分';}
+function fmtPace(p){if(!p||!isFinite(p)||p<=0)return '-';let m=Math.floor(p/60),s=Math.round(p%60);if(s===60){s=0;m++;}return m+"'"+String(s).padStart(2,'0')+'"';}
+function noData(msg){return '<div class="no-data">'+esc(msg||'暂无数据')+'</div>';}
+
+function load(){try{const raw=localStorage.getItem(STORE_KEY);if(raw!==null){const arr=JSON.parse(raw);if(Array.isArray(arr))return arr;}}catch(e){}return null;}
+function save(){try{localStorage.setItem(STORE_KEY,JSON.stringify(records));}catch(e){}}
+/* v1→v2 迁移：以新种子为基础，保留用户在旧存储里的修改，并回填新增字段 */
+function migrate(){
+  let base=realData();
+  try{
+    const oldRaw=localStorage.getItem('swim-log-v1');
+    if(oldRaw!==null){
+      const old=JSON.parse(oldRaw);
+      if(Array.isArray(old)&&old.length){
+        const sm={};base.forEach(r=>{sm[r.id]=r;});
+        base=old.map(o=>{
+          const n=normRec(o);
+          if(!n)return null;
+          const s=sm[n.id];
+          return s?Object.assign({},s,n):n;
+        }).filter(Boolean);
+      }
+    }
+    localStorage.removeItem('swim-log-v1');
+  }catch(e){}
+  try{localStorage.setItem(STORE_KEY,JSON.stringify(base));}catch(e){}
+  return base;
+}
+function normRec(o){
+  if(!o||typeof o!=='object')return null;
+  const date=(typeof o.date==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(o.date))?o.date:null;
+  if(!date)return null;
+  const distance=+o.distance, durationSec=+o.durationSec;
+  if(!(distance>0)||!(durationSec>0))return null;
+  return {id:(typeof o.id==='string'&&o.id)?o.id:uid(),date,time:(typeof o.time==='string'?o.time:''),
+    stroke:STROKES.includes(o.stroke)?o.stroke:'自由泳',distance,durationSec,
+    calories:(+o.calories||0),avgHr:(+o.avgHr||null),maxHr:(+o.maxHr||null),
+    laps:(+o.laps||null),strokes:(+o.strokes||null),swolfAvg:(+o.swolfAvg||null),swolfBest:(+o.swolfBest||null),
+    teScore:(+o.teScore||null),aerMin:(+o.aerMin||null),anaerMin:(+o.anaerMin||null),burnMin:(+o.burnMin||null),
+    note:String(o.note||''),demo:!!o.demo};
+}
+
+/* ============ 真实数据（来自小米运动健康，经DeepSeek对话整理，2026-10-29 至 12-12） ============ */
+function realData(){
+  const r=(id,date,stroke,distance,durationSec,o)=>Object.assign({
+    id,date,time:'',stroke,distance,durationSec,calories:0,avgHr:null,maxHr:null,
+    laps:null,strokes:null,swolfAvg:null,swolfBest:null,note:''
+  },o||{});
+  return [
+    r('r1029','2026-10-29','蛙自交替',1230,2226,{calories:448,avgHr:135,laps:41,strokes:726,swolfAvg:70,swolfBest:50,note:'首条记录：37:06，配速3\'00"，41趟726划水'}),
+    r('r1030','2026-10-30','蛙自交替',1200,2401,{calories:419,avgHr:133,laps:40,strokes:687,swolfAvg:77,swolfBest:48,note:'主动恢复游：配速3\'20"，单趟划水降至17.2次'}),
+    r('r1031','2026-10-31','蛙自交替',1320,2502,{calories:473,avgHr:138,laps:44,strokes:699,swolfAvg:72,swolfBest:54,note:'连续第三天：单趟划水降至15.9次，距离最长'}),
+    r('r1103','2026-11-03','蛙自交替',1260,2052,{calories:422,avgHr:130,laps:42,strokes:660,swolfAvg:64,swolfBest:48,note:'休整两天后复出：配速2\'42"，超量恢复效果显著'}),
+    r('r1104','2026-11-04','蛙自交替',1320,2021,{avgHr:128,laps:44,strokes:691,swolfAvg:61,swolfBest:48,note:'配速2\'33"，当时最低心率128，又快又省力'}),
+    r('r1105','2026-11-05','蛙泳',1440,1947,{avgHr:138,laps:48,strokes:900,swolfAvg:59,swolfBest:50,note:'纯蛙泳：配速2\'15"，单趟40.5秒/18.75次划水'}),
+    r('r1107','2026-11-07','自由泳',1260,1790,{calories:419,avgHr:145,laps:42,strokes:687,swolfAvg:58,swolfBest:44,note:'自由泳为主高强度拉练：29分50秒心率145（最佳SWOLF 44为更正值）'}),
+    r('r1109','2026-11-09','蛙泳',1200,1625,{calories:372,avgHr:136,laps:40,strokes:703,swolfAvg:58,swolfBest:44,note:'纯蛙泳配速2\'15"，心率仅136，最佳SWOLF 44'}),
+    r('r1110','2026-11-10','蛙泳',1200,1608,{avgHr:138,laps:40,strokes:690,swolfAvg:57,swolfBest:47,note:'纯蛙泳配速2\'14"，用时最短26:48'}),
+    r('r1111','2026-11-11','混合泳',960,2082,{avgHr:119,laps:32,strokes:506,swolfAvg:82,swolfBest:46,note:'主动恢复游：配速3\'36"心率119，养生局里刷出最佳46'}),
+    r('r1113','2026-11-13','蛙自交替',1170,1931,{avgHr:130,maxHr:152,laps:39,strokes:601,swolfAvg:66,swolfBest:45,teScore:2.3,note:'前半程极速（蛙泳分段2\'08"）后半程间歇'}),
+    r('r1114','2026-11-14','蛙自交替',1020,1762,{maxHr:152,laps:34,strokes:456,swolfAvg:65,swolfBest:50,teScore:2.3,note:'单趟划水13.4次创纪录；第6段长时间休息（配速4\'21"）'}),
+    r('r1117','2026-11-17','蛙泳',1320,1797,{avgHr:136,laps:44,strokes:789,swolfAvg:58,swolfBest:45,aerMin:26.5,note:'纯蛙匀速巡航教科书：全程配速钉在2\'11"-2\'15"零崩盘'}),
+    r('r1118','2026-11-18','蛙自交替',1080,1553,{avgHr:132,maxHr:150,laps:36,strokes:539,swolfAvg:58,swolfBest:48,aerMin:18.2,note:'自由泳开局保护膝盖'}),
+    r('r1119','2026-11-19','混合泳',600,2430,{avgHr:100,laps:20,strokes:274,swolfAvg:134,swolfBest:66,note:'超低强度排酸/技术游：配速6\'45"心率仅100'}),
+    r('r1121','2026-11-21','自由泳',1020,1506,{avgHr:123,maxHr:140,laps:34,strokes:452,swolfAvg:57,swolfBest:45,note:'推测纯自由泳：配速2\'27"心率仅123，单趟划水13.3次'}),
+    r('r1123','2026-11-23','自由泳',1050,1481,{avgHr:137,maxHr:154,laps:35,strokes:485,swolfAvg:56,swolfBest:43,teScore:2.1,note:'破壁之战：最佳SWOLF 43历史极限，最后300米负分段2\'20"→2\'15"'}),
+    r('r1128','2026-11-28','自由泳',1020,1509,{laps:34,strokes:488,swolfAvg:58,swolfBest:48,note:'配速稳定在2\'22"-2\'29"；手表前17分钟心率失准'}),
+    r('r1202','2026-12-02','自由泳',1020,1388,{avgHr:130,maxHr:148,laps:34,strokes:502,swolfAvg:55,swolfBest:44,note:'技术改造后首战：配速2\'16"心率130；第5/6段2\'06"被误判仰泳（实为自由泳）'}),
+    r('r1211','2026-12-11','自由泳',1020,1418,{maxHr:164,laps:34,strokes:484,swolfAvg:56,swolfBest:47,anaerMin:10.8,burnMin:1.3,note:'第8分钟起进入无氧区，最高心率164，无氧时间10分47秒'}),
+    r('r1212','2026-12-12','自由泳',1020,1398,{calories:317,avgHr:145,maxHr:165,laps:34,strokes:456,swolfAvg:54,swolfBest:44,anaerMin:11.4,note:'与App截图核对一致；单趟划水降至13.4次'}),
+  ];
+}
+
+/* ============ 总览卡片 ============ */
+function summarize(){
+  const n=records.length;
+  const dist=records.reduce((s,r)=>s+r.distance,0);
+  const dur=records.reduce((s,r)=>s+r.durationSec,0);
+  const kcal=records.reduce((s,r)=>s+(r.calories||0),0);
+  const pace=n&&dist>0? dur/(dist/100):0;
+  const hrs=records.filter(r=>r.avgHr).map(r=>r.avgHr);
+  const avgHr=hrs.length? Math.round(hrs.reduce((a,b)=>a+b,0)/hrs.length):0;
+  return {n,dist,dur,kcal,pace,avgHr};
+}
+function renderSummary(){
+  const s=summarize();
+  const swa=records.filter(r=>r.swolfAvg).map(r=>r.swolfAvg);
+  const swAvg=swa.length?Math.round(swa.reduce((a,b)=>a+b,0)/swa.length):0;
+  const swb=records.filter(r=>r.swolfBest).map(r=>r.swolfBest);
+  const swBest=swb.length?Math.min(...swb):0;
+  const cards=[
+    ['累计距离', s.dist?(s.dist/1000).toFixed(2):'0', '千米'],
+    ['总次数', s.n, '次'],
+    ['总时长', s.dur?fmtDurCN(s.dur):'0分', ''],
+    ['平均配速', s.n&&s.dist?fmtPace(s.pace):'-', '/100米'],
+    ['累计卡路里', s.kcal||'0', '千卡'],
+    ['平均心率', s.avgHr||'-', '次/分'],
+    ['平均SWOLF', swAvg||'-', ''],
+    ['最佳SWOLF', swBest||'-', ''],
+  ];
+  document.getElementById('summaryCards').innerHTML=cards.map(c=>
+    '<div class="stat"><div class="l">'+c[0]+'</div><div class="v">'+c[1]+'<span class="u">'+c[2]+'</span></div></div>').join('');
+}
+
+/* ============ 个人纪录 PB + 周目标 ============ */
+function fmtD(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function wstart(ds){const d=new Date(ds+'T00:00:00');d.setDate(d.getDate()-((d.getDay()+6)%7));return fmtD(d);}
+function getGoal(){const g=+localStorage.getItem('swim-goal-week');return g>0?g:3000;}
+function getPool(){const p=+localStorage.getItem('swim-pool-len');return p>0?p:30;}
+
+function renderPB(){
+  const el=document.getElementById('pbList');
+  if(!records.length){el.innerHTML=noData();return;}
+  const s=sortedAsc(),items=[];
+  const fast=s.reduce((a,r)=>!a||paceOf(r)<paceOf(a)?r:a,null);
+  if(fast)items.push(['⚡ 最快平均配速',fmtPace(paceOf(fast))+'/100米',dateCN(fast.date)+' · '+fast.stroke]);
+  const swa=s.filter(r=>r.swolfAvg);
+  if(swa.length){const m=swa.reduce((a,r)=>r.swolfAvg<a.swolfAvg?r:a);items.push(['🌀 最低平均SWOLF',m.swolfAvg,dateCN(m.date)+' · '+m.stroke]);}
+  const pls=s.filter(r=>r.laps&&r.strokes).map(r=>({r,v:r.strokes/r.laps}));
+  if(pls.length){const m=pls.reduce((a,b)=>b.v<a.v?b:a);items.push(['🎯 单趟最少划水',m.v.toFixed(1)+' 次/趟（'+getPool()+'米）',dateCN(m.r.date)]);}
+  const lng=s.reduce((a,r)=>!a||r.distance>a.distance?r:a,null);
+  if(lng)items.push(['🏅 单次最长距离',lng.distance+' 米',dateCN(lng.date)]);
+  const kc=s.filter(r=>r.calories>0);
+  if(kc.length){const m=kc.reduce((a,r)=>r.calories>a.calories?r:a);items.push(['🔥 单场最大消耗',m.calories+' 千卡',dateCN(m.date)]);}
+  el.innerHTML=items.map(i=>'<div class="pb-item"><span>'+i[0]+'</span><span class="v">'+i[1]+'<div class="d">'+i[2]+'</div></span></div>').join('');
+}
+
+function renderGoal(){
+  const el=document.getElementById('goalRing');
+  const goal=getGoal();
+  const cur=wstart(todayStr());
+  const wk=records.filter(r=>wstart(r.date)===cur);
+  const dist=wk.reduce((a,r)=>a+r.distance,0);
+  const pct=goal>0?Math.min(1,dist/goal):0;
+  const R=54,C=2*Math.PI*R;
+  const wset=new Set(records.map(r=>wstart(r.date)));
+  let streak=0;
+  const d0=new Date(cur+'T00:00:00');
+  if(!wset.has(cur))d0.setDate(d0.getDate()-7);
+  while(wset.has(fmtD(d0))){streak++;d0.setDate(d0.getDate()-7);}
+  el.innerHTML='<svg viewBox="0 0 140 140" width="150">'+
+    '<circle cx="70" cy="70" r="54" fill="none" stroke="var(--ch-grid)" stroke-width="12"/>'+
+    '<circle cx="70" cy="70" r="54" fill="none" stroke="'+(pct>=1?'#4caf7d':'var(--primary)')+'" stroke-width="12" stroke-linecap="round" '+
+    'stroke-dasharray="'+(C*pct).toFixed(1)+' '+C.toFixed(1)+'" transform="rotate(-90 70 70)"/>'+
+    '<text x="70" y="66" text-anchor="middle" font-size="27" font-weight="700" fill="var(--primary-dark)">'+Math.round(pct*100)+'%</text>'+
+    '<text x="70" y="92" text-anchor="middle" font-size="11" fill="var(--ch-text)">'+(dist/1000).toFixed(2)+' / '+(goal/1000).toFixed(1)+' 千米</text>'+
+    '</svg>'+
+    '<div style="font-size:13px;color:#3d5b68">本周已游 <b>'+wk.length+'</b> 次 · '+(pct>=1?'🎉 目标达成！':'还差 '+Math.max(0,goal-dist)+' 米')+'</div>';
+  document.getElementById('streakTxt').textContent=streak>0?'🔥 连续打卡 '+streak+' 周':'';
+  document.getElementById('goalInput').value=goal;
+}
+
+function renderWeekly(){
+  const el=document.getElementById('weekCard');
+  const cur=wstart(todayStr());
+  const thisWk=records.filter(r=>wstart(r.date)===cur);
+  const pd=new Date(cur+'T00:00:00');pd.setDate(pd.getDate()-7);
+  const lastWk=records.filter(r=>wstart(fmtD(pd))!==undefined&&wstart(r.date)===fmtD(pd));
+  const thisDist=thisWk.reduce((a,r)=>a+r.distance,0);
+  const lastDist=lastWk.reduce((a,r)=>a+r.distance,0);
+  const month=todayStr().slice(0,7);
+  const mRecs=records.filter(r=>r.date.startsWith(month));
+  const mDist=mRecs.reduce((a,r)=>a+r.distance,0);
+  let trend='';
+  if(lastDist>0&&thisDist!==lastDist){
+    const pct=Math.round((thisDist-lastDist)/lastDist*100);
+    trend='<span class="'+(thisDist>=lastDist?'up':'down')+'">'+(thisDist>=lastDist?'↑':'↓')+Math.abs(pct)+'%</span>';
+  }
+  el.innerHTML=
+    '<div class="wk-row"><span>本周（进行中）</span><b>'+thisWk.length+' 场 · '+(thisDist/1000).toFixed(2)+' km '+trend+'</b></div>'+
+    '<div class="wk-row"><span>上周</span><b>'+lastWk.length+' 场 · '+(lastDist/1000).toFixed(2)+' km</b></div>'+
+    '<div class="wk-row"><span>本月</span><b>'+mRecs.length+' 场 · '+(mDist/1000).toFixed(2)+' km</b></div>'+
+    '<div class="wk-row"><span>上月</span><b>'+prevMonthStats()+'</b></div>';
+}
+function prevMonthStats(){
+  const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-1);
+  const key=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
+  const m=records.filter(r=>r.date.startsWith(key));
+  const dist=m.reduce((a,r)=>a+r.distance,0);
+  return m.length+' 场 · '+(dist/1000).toFixed(2)+' km';
+}
+
+/* ============ 年度热力图 ============ */
+function renderHeatmap(){
+  const el=document.getElementById('chartHeat');
+  if(!records.length){el.innerHTML=noData();return;}
+  const byDay={};records.forEach(r=>{byDay[r.date]=(byDay[r.date]||0)+r.distance;});
+  const today=new Date();today.setHours(12,0,0,0);
+  const end=new Date(today);
+  const st=new Date(end);st.setDate(st.getDate()-364);st.setDate(st.getDate()-((st.getDay()+6)%7));
+  const cells=[],marks=[];let lastM=-1,col=0;
+  const d=new Date(st);
+  while(d<=end){
+    for(let row=0;row<7;row++){
+      if(d>end)break;
+      const key=fmtD(d),v=byDay[key]||0;
+      if(row===0&&d.getMonth()!==lastM){marks.push({x:col*14,l:(d.getMonth()+1)+'月'});lastM=d.getMonth();}
+      cells.push({x:col*14,y:row*14,key,v});
+      d.setDate(d.getDate()+1);
+    }
+    col++;
+  }
+  const W=col*14+10,H=7*14+30;
+  const color=v=>v<=0?'var(--ch-grid)':v<1000?'#bfe4ef':v<1500?'#5fc8dd':v<2000?'#1e9bbb':'#0a6f88';
+  let svg='';
+  marks.forEach(m=>{svg+='<text x="'+(m.x+1)+'" y="11" font-size="10" fill="var(--ch-text)">'+m.l+'</text>';});
+  cells.forEach(c=>{
+    svg+='<rect x="'+c.x+'" y="'+(c.y+18)+'" width="11" height="11" rx="2.5" fill="'+color(c.v)+'"'+
+      (c.v?' data-tip="'+esc(c.key.slice(5).replace('-','月')+'日：'+c.v+' 米')+'"':'')+'/>';
+  });
+  const legend=['var(--ch-grid)','#bfe4ef','#5fc8dd','#1e9bbb','#0a6f88'];
+  el.innerHTML='<div style="overflow-x:auto"><svg viewBox="0 0 '+W+' '+H+'" width="100%" style="min-width:620px">'+svg+'</svg></div>'+
+    '<div class="legend"><span>'+legend.map(c=>'<span class="dot" style="background:'+c+'"></span>').join(' ')+'</span><span>少 → 多（按当日距离）</span></div>';
+}
+
+/* ============ 图表（手写SVG） ============ */
+function renderCharts(){
+  const asc=sortedAsc();
+  chartPace(asc.slice(-16));
+  chartCum(asc);
+  chartWeek(asc);
+  chartHr(asc);
+  chartSwolf(asc);
+  chartTE(asc);
+  chartStroke(asc);
+}
+
+function chartPace(asc){
+  const el=document.getElementById('chartPace');
+  if(!asc.length){el.innerHTML=noData('暂无记录，点右上角「＋ 添加记录」开始');return;}
+  const items=asc.map(r=>({
+    label:labelMD(r.date),bar:r.distance,line:paceOf(r),
+    tip:dateCN(r.date)+'（'+wk(r.date)+'）'+r.stroke+' · '+r.distance+'米 · '+fmtDur(r.durationSec)+' · 配速'+fmtPace(paceOf(r))+'/100米'
+  }));
+  const W=560,H=250,L=46,R=56,T=22,B=30,pw=W-L-R,ph=H-T-B,n=items.length;
+  const maxB=niceMax(Math.max(...items.map(i=>i.bar)));
+  const valid=items.filter(i=>i.line<=240); /* 坐标轴只按正常配速场次计算 */
+  const lMax=Math.max(...valid.map(i=>i.line)),lMin=Math.min(...valid.map(i=>i.line));
+  const span=Math.max(lMax-lMin,10);
+  const lo=Math.max(0,lMin-span*0.4),hi=lMax+span*0.18;
+  const x=i=>L+(i+0.5)*pw/n, yB=v=>T+ph*(1-v/maxB), yL=v=>T+ph*(1-(v-lo)/(hi-lo));
+  const barW=Math.min(26,pw/n*0.55);
+  let g='';
+  for(let t=0;t<=4;t++){
+    const y=T+ph*t/4;
+    g+='<line x1="'+L+'" y1="'+y+'" x2="'+(L+pw)+'" y2="'+y+'" stroke="var(--ch-grid)"/>';
+    g+='<text x="'+(L-6)+'" y="'+(y+4)+'" text-anchor="end" font-size="10" fill="var(--ch-text)">'+Math.round(maxB*(4-t)/4)+'</text>';
+    g+='<text x="'+(L+pw+6)+'" y="'+(y+4)+'" font-size="10" fill="#c07a3a">'+fmtPace(lo+(hi-lo)*(4-t)/4)+'</text>';
+  }
+  let bars='',pts='',dots='';
+  items.forEach((it,i)=>{
+    const y=yB(it.bar);
+    bars+='<rect x="'+(x(i)-barW/2)+'" y="'+y+'" width="'+barW+'" height="'+(T+ph-y)+'" rx="3" fill="#63cbdf" data-tip="'+esc(it.tip)+'"/>';
+    if(it.line<=240){ /* 排酸游等超慢场次不画配速点，避免拉伸坐标轴 */
+      pts+=x(i)+','+yL(it.line)+' ';
+      dots+='<circle cx="'+x(i)+'" cy="'+yL(it.line)+'" r="3.2" fill="#ff8a3d" data-tip="'+esc(it.tip)+'"/>';
+    }
+  });
+  const step=Math.ceil(n/8);
+  let xl='';
+  items.forEach((it,i)=>{if(i%step===0||i===n-1)xl+='<text x="'+x(i)+'" y="'+(H-8)+'" text-anchor="middle" font-size="10" fill="var(--ch-text)">'+it.label+'</text>';});
+  const pl='<polyline points="'+pts.trim()+'" fill="none" stroke="#ff8a3d" stroke-width="2"/>'+dots;
+  const lg='<rect x="'+L+'" y="4" width="10" height="10" rx="2" fill="#63cbdf"/><text x="'+(L+14)+'" y="13" font-size="10" fill="var(--ch-muted)">距离(米)</text>'+
+    '<rect x="'+(L+80)+'" y="4" width="10" height="10" rx="2" fill="#ff8a3d"/><text x="'+(L+94)+'" y="13" font-size="10" fill="var(--ch-muted)">配速(秒/100米)</text>';
+  el.innerHTML='<svg viewBox="0 0 '+W+' '+H+'" width="100%">'+lg+g+bars+pl+xl+'</svg>';
+}
+
+function chartCum(asc){
+  const el=document.getElementById('chartCum');
+  if(!asc.length){el.innerHTML=noData();return;}
+  let acc=0;
+  const pts=asc.map(r=>{acc+=r.distance;return {label:labelMD(r.date),v:acc/1000,tip:dateCN(r.date)+' 累计 '+(acc/1000).toFixed(2)+'千米'};});
+  const W=560,H=230,L=46,R=18,T=14,B=28,pw=W-L-R,ph=H-T-B,n=pts.length;
+  const maxV=niceMax(pts[n-1].v);
+  const x=i=>n===1?L+pw/2:L+pw*i/(n-1), y=v=>T+ph*(1-v/maxV);
+  let g='';
+  for(let t=0;t<=4;t++){
+    const yy=T+ph*t/4;
+    g+='<line x1="'+L+'" y1="'+yy+'" x2="'+(L+pw)+'" y2="'+yy+'" stroke="var(--ch-grid)"/>';
+    g+='<text x="'+(L-6)+'" y="'+(yy+4)+'" text-anchor="end" font-size="10" fill="var(--ch-text)">'+(maxV*(4-t)/4).toFixed(1)+'</text>';
+  }
+  let path='M '+x(0)+','+(T+ph);
+  pts.forEach((p,i)=>{path+=' L '+x(i)+','+y(p.v);});
+  const area=path+' L '+x(n-1)+','+(T+ph)+' Z';
+  const line='<path d="'+path+'" fill="none" stroke="#0e9bb5" stroke-width="2.2"/>';
+  const dots=pts.map((p,i)=>'<circle cx="'+x(i)+'" cy="'+y(p.v)+'" r="3" fill="#0e9bb5" data-tip="'+esc(p.tip)+'"/>').join('');
+  const step=Math.ceil(n/8);
+  let xl='';
+  pts.forEach((p,i)=>{if(i%step===0||i===n-1)xl+='<text x="'+x(i)+'" y="'+(H-8)+'" text-anchor="middle" font-size="10" fill="var(--ch-text)">'+p.label+'</text>';});
+  el.innerHTML='<svg viewBox="0 0 '+W+' '+H+'" width="100%"><defs><linearGradient id="gA" x1="0" y1="0" x2="0" y2="1">'+
+    '<stop offset="0" stop-color="#0e9bb5" stop-opacity=".32"/><stop offset="1" stop-color="#0e9bb5" stop-opacity=".02"/></linearGradient></defs>'+
+    g+'<path d="'+area+'" fill="url(#gA)"/>'+line+dots+xl+'</svg>';
+}
+
+function chartWeek(asc){
+  const el=document.getElementById('chartWeek');
+  if(!asc.length){el.innerHTML=noData();return;}
+  const order=[1,2,3,4,5,6,0],labels=['周一','周二','周三','周四','周五','周六','周日'];
+  const counts=order.map(d=>asc.filter(r=>new Date(r.date+'T00:00:00').getDay()===d).length);
+  const W=560,H=210,L=20,R=16,T=20,B=26,pw=W-L-R,ph=H-T-B;
+  const maxV=niceMax(Math.max(...counts,1));
+  const slot=pw/7;
+  let g='',bars='';
+  for(let t=0;t<=4;t++){
+    const yy=T+ph*t/4;
+    g+='<line x1="'+L+'" y1="'+yy+'" x2="'+(L+pw)+'" y2="'+yy+'" stroke="var(--ch-grid)"/>';
+  }
+  counts.forEach((c,i)=>{
+    const bx=L+slot*i+slot*0.22, bw=slot*0.56, by=T+ph*(1-c/maxV);
+    bars+='<rect x="'+bx+'" y="'+by+'" width="'+bw+'" height="'+(T+ph-by)+'" rx="4" fill="#7ccfe0" data-tip="'+labels[i]+'：'+c+' 次"/>';
+    if(c>0)bars+='<text x="'+(bx+bw/2)+'" y="'+(by-6)+'" text-anchor="middle" font-size="11" fill="var(--primary-dark)" font-weight="600">'+c+'</text>';
+    bars+='<text x="'+(bx+bw/2)+'" y="'+(H-8)+'" text-anchor="middle" font-size="10" fill="var(--ch-text)">'+labels[i]+'</text>';
+  });
+  el.innerHTML='<svg viewBox="0 0 '+W+' '+H+'" width="100%">'+g+bars+'</svg>';
+}
+
+function chartHr(asc){
+  const el=document.getElementById('chartHr');
+  const rs=asc.filter(r=>r.avgHr);
+  if(rs.length<2){el.innerHTML=noData('暂无心率数据（添加记录时填写平均/最高心率即可）');return;}
+  const W=560,H=230,L=34,R=16,T=14,B=28,pw=W-L-R,ph=H-T-B,n=rs.length;
+  const avgs=rs.map(r=>r.avgHr),maxs=rs.map(r=>r.maxHr||r.avgHr);
+  const all=avgs.concat(maxs);
+  let lo=Math.min(...all)-8,hi=Math.max(...all)+8;
+  if(hi-lo<20){lo=hi-20;}
+  const x=i=>n===1?L+pw/2:L+pw*i/(n-1), y=v=>T+ph*(1-(v-lo)/(hi-lo));
+  let g='';
+  for(let t=0;t<=3;t++){
+    const yy=T+ph*t/3;
+    g+='<line x1="'+L+'" y1="'+yy+'" x2="'+(L+pw)+'" y2="'+yy+'" stroke="var(--ch-grid)"/>';
+    g+='<text x="'+(L-6)+'" y="'+(yy+4)+'" text-anchor="end" font-size="10" fill="var(--ch-text)">'+Math.round(lo+(hi-lo)*(3-t)/3)+'</text>';
+  }
+  const mkLine=(arr,color,dash)=>'<polyline fill="none" stroke="'+color+'" stroke-width="2"'+(dash?' stroke-dasharray="5 4"':'')+
+    ' points="'+arr.map((v,i)=>x(i)+','+y(v)).join(' ')+'"/>'+
+    arr.map((v,i)=>'<circle cx="'+x(i)+'" cy="'+y(v)+'" r="3" fill="'+color+'" data-tip="'+esc(dateCN(rs[i].date)+' 平均'+avgs[i]+' / 最高'+maxs[i]+' 次/分')+'"/>').join('');
+  const step=Math.ceil(n/8);
+  let xl='';
+  rs.forEach((r,i)=>{if(i%step===0||i===n-1)xl+='<text x="'+x(i)+'" y="'+(H-8)+'" text-anchor="middle" font-size="10" fill="var(--ch-text)">'+labelMD(r.date)+'</text>';});
+  el.innerHTML='<svg viewBox="0 0 '+W+' '+H+'" width="100%">'+g+mkLine(maxs,'#ffb08f',true)+mkLine(avgs,'#e5537e',false)+xl+'</svg>'+
+    '<div class="legend"><span><span class="dot" style="background:#e5537e"></span>平均心率</span><span><span class="dot" style="background:#ffb08f"></span>最高心率</span></div>';
+}
+
+function chartSwolf(asc){
+  const el=document.getElementById('chartSwolf');
+  const rs=asc.filter(r=>r.swolfAvg);
+  if(rs.length<2){el.innerHTML=noData('暂无SWOLF数据（添加记录时填写平均/最佳SWOLF即可）');return;}
+  const W=560,H=230,L=34,R=16,T=14,B=28,pw=W-L-R,ph=H-T-B,n=rs.length;
+  const avgs=rs.map(r=>r.swolfAvg),bests=rs.map(r=>r.swolfBest||r.swolfAvg);
+  const all=avgs.concat(bests);
+  let lo=Math.min(...all)-6,hi=Math.max(...all)+6;
+  if(hi-lo<20){lo=hi-20;}
+  const x=i=>n===1?L+pw/2:L+pw*i/(n-1), y=v=>T+ph*(1-(v-lo)/(hi-lo));
+  let g='';
+  for(let t=0;t<=3;t++){
+    const yy=T+ph*t/3;
+    g+='<line x1="'+L+'" y1="'+yy+'" x2="'+(L+pw)+'" y2="'+yy+'" stroke="var(--ch-grid)"/>';
+    g+='<text x="'+(L-6)+'" y="'+(yy+4)+'" text-anchor="end" font-size="10" fill="var(--ch-text)">'+Math.round(lo+(hi-lo)*(3-t)/3)+'</text>';
+  }
+  const mkLine=(arr,color,dash)=>'<polyline fill="none" stroke="'+color+'" stroke-width="2"'+(dash?' stroke-dasharray="5 4"':'')+
+    ' points="'+arr.map((v,i)=>x(i)+','+y(v)).join(' ')+'"/>'+
+    arr.map((v,i)=>'<circle cx="'+x(i)+'" cy="'+y(v)+'" r="3" fill="'+color+'" data-tip="'+esc(dateCN(rs[i].date)+' SWOLF 平均'+avgs[i]+' / 最佳'+bests[i])+'"/>').join('');
+  const step=Math.ceil(n/8);
+  let xl='';
+  rs.forEach((r,i)=>{if(i%step===0||i===n-1)xl+='<text x="'+x(i)+'" y="'+(H-8)+'" text-anchor="middle" font-size="10" fill="var(--ch-text)">'+labelMD(r.date)+'</text>';});
+  el.innerHTML='<svg viewBox="0 0 '+W+' '+H+'" width="100%">'+g+mkLine(avgs,'#7c6ff0',false)+mkLine(bests,'#4caf7d',true)+xl+'</svg>'+
+    '<div class="legend"><span><span class="dot" style="background:#7c6ff0"></span>平均SWOLF</span><span><span class="dot" style="background:#4caf7d"></span>最佳SWOLF</span><span>越低越高效</span></div>';
+}
+
+function arcPath(cx,cy,r0,r1,a0,a1){
+  const large=(a1-a0)>Math.PI?1:0;
+  const p=(r,a)=>[cx+r*Math.cos(a),cy+r*Math.sin(a)];
+  const x0=p(r1,a0),x1=p(r1,a1),x2=p(r0,a1),x3=p(r0,a0);
+  return 'M'+x0[0].toFixed(2)+','+x0[1].toFixed(2)+' A'+r1+','+r1+' 0 '+large+' 1 '+x1[0].toFixed(2)+','+x1[1].toFixed(2)+
+    ' L'+x2[0].toFixed(2)+','+x2[1].toFixed(2)+' A'+r0+','+r0+' 0 '+large+' 0 '+x3[0].toFixed(2)+','+x3[1].toFixed(2)+' Z';
+}
+function chartTE(asc){
+  const el=document.getElementById('chartTE');
+  const rs=asc.filter(r=>r.aerMin||r.anaerMin||r.burnMin);
+  if(!rs.length){el.innerHTML=noData('暂无训练效果数据（App截图里的有氧/无氧时间，录入时可填写）');return;}
+  const W=560,H=230,L=34,R=16,T=14,B=28,pw=W-L-R,ph=H-T-B,n=rs.length;
+  const totals=rs.map(r=>(r.aerMin||0)+(r.anaerMin||0)+(r.burnMin||0));
+  const maxV=niceMax(Math.max(...totals));
+  const x=i=>L+(i+0.5)*pw/n,y=v=>T+ph*(1-v/maxV);
+  const bw=Math.min(26,pw/n*0.55);
+  let g='';
+  for(let t=0;t<=3;t++){
+    const yy=T+ph*t/3;
+    g+='<line x1="'+L+'" y1="'+yy+'" x2="'+(L+pw)+'" y2="'+yy+'" stroke="var(--ch-grid)"/>';
+    g+='<text x="'+(L-6)+'" y="'+(yy+4)+'" text-anchor="end" font-size="10" fill="var(--ch-text)">'+Math.round(maxV*(3-t)/3)+'′</text>';
+  }
+  const SEGS=[['aerMin','#4caf7d','有氧'],['anaerMin','#e5537e','无氧'],['burnMin','#ffb08f','燃脂']];
+  let bars='';
+  rs.forEach((r,i)=>{
+    let acc=0;
+    SEGS.forEach(sg=>{
+      const v=r[sg[0]];
+      if(!v)return;
+      const yTop=y(acc+v),hh=y(acc)-yTop;
+      bars+='<rect x="'+(x(i)-bw/2)+'" y="'+yTop+'" width="'+bw+'" height="'+hh+'" fill="'+sg[1]+
+        '" data-tip="'+esc(dateCN(r.date)+' '+sg[2]+' '+v+' 分钟')+'"/>';
+      acc+=v;
+    });
+  });
+  const step=Math.ceil(n/8);
+  let xl='';
+  rs.forEach((r,i)=>{if(i%step===0||i===n-1)xl+='<text x="'+x(i)+'" y="'+(H-8)+'" text-anchor="middle" font-size="10" fill="var(--ch-text)">'+labelMD(r.date)+'</text>';});
+  el.innerHTML='<svg viewBox="0 0 '+W+' '+H+'" width="100%">'+g+bars+xl+'</svg>'+
+    '<div class="legend">'+SEGS.map(s=>'<span><span class="dot" style="background:'+s[1]+'"></span>'+s[2]+'</span>').join('')+'</div>';
+}
+
+function chartStroke(asc){
+  const el=document.getElementById('chartStroke');
+  if(!asc.length){el.innerHTML=noData();return;}
+  const cnt={};
+  asc.forEach(r=>{cnt[r.stroke]=(cnt[r.stroke]||0)+1;});
+  const parts=Object.entries(cnt).sort((a,b)=>b[1]-a[1]);
+  const total=asc.length;
+  const W=560,H=230,cx=130,cy=115,r1=88,r0=56;
+  let svg='';
+  if(parts.length===1){
+    svg='<circle cx="'+cx+'" cy="'+cy+'" r="'+((r0+r1)/2)+'" fill="none" stroke="'+PALETTE[0]+'" stroke-width="'+(r1-r0)+'" data-tip="'+esc(parts[0][0]+' '+parts[0][1]+'次')+'"/>';
+  }else{
+    let a=-Math.PI/2;
+    parts.forEach((pt,i)=>{
+      const frac=pt[1]/total, a1=a+frac*Math.PI*2;
+      svg+='<path d="'+arcPath(cx,cy,r0,r1,a,Math.min(a1,a+Math.PI*2-0.0001))+'" fill="'+PALETTE[i%PALETTE.length]+'" data-tip="'+esc(pt[0]+' '+pt[1]+'次（'+Math.round(frac*100)+'%）')+'"/>';
+      a=a1;
+    });
+  }
+  svg+='<text x="'+cx+'" y="'+(cy-2)+'" text-anchor="middle" font-size="26" font-weight="700" fill="var(--primary-dark)">'+total+'</text>';
+  svg+='<text x="'+cx+'" y="'+(cy+18)+'" text-anchor="middle" font-size="11" fill="var(--ch-text)">总次数</text>';
+  const legend='<div class="legend">'+parts.map((pt,i)=>'<span><span class="dot" style="background:'+PALETTE[i%PALETTE.length]+'"></span>'+
+    esc(pt[0])+' '+pt[1]+'次（'+Math.round(pt[1]/total*100)+'%）</span>').join('')+'</div>';
+  el.innerHTML='<svg viewBox="0 0 '+W+' '+H+'" width="100%">'+svg+'</svg>'+legend;
+}
+
+/* ============ 智能分析 ============ */
+function renderInsights(){
+  const box=document.getElementById('insightList');
+  const s=sortedAsc(), n=s.length;
+  if(!n){box.innerHTML='<li>暂无数据：点击右上角「＋ 添加记录」开始你的游泳日志。</li>';return;}
+  const dist=s.reduce((a,r)=>a+r.distance,0), dur=s.reduce((a,r)=>a+r.durationSec,0);
+  const avg=a=>a.reduce((x,y)=>x+y,0)/a.length;
+  const li=[];
+  li.push('📍 数据来自小米运动健康手表（<b>'+getPool()+'米非标准池</b>），共 <b>'+n+'</b> 场有效记录。');
+  li.push('📚 累计 <b>'+(dist/1000).toFixed(2)+' 千米</b>、'+fmtDurCN(dur)+'，平均每次 <b>'+Math.round(dist/n)+' 米</b>，平均配速 <b>'+fmtPace(dur/(dist/100))+'/100米</b>。');
+  const t0=new Date(s[0].date+'T00:00:00'), t1=new Date(s[n-1].date+'T00:00:00');
+  const weeks=Math.max((t1-t0)/6048e5,1/7);
+  const perWeek=n/weeks;
+  const wc={};
+  s.forEach(r=>{const k=wk(r.date);wc[k]=(wc[k]||0)+1;});
+  const topDay=Object.entries(wc).sort((a,b)=>b[1]-a[1])[0][0];
+  li.push('📅 从 '+s[0].date+' 到 '+s[n-1].date+'，平均 <b>'+perWeek.toFixed(1)+' 次/周</b>；最常在 <b>'+topDay+'</b> 下水。');
+  if(perWeek<1.5)li.push('💡 当前频率偏低，建议保持 <b>每周 2~3 次</b>，训练效果更稳定。');
+  else if(perWeek>=4.5)li.push('💪 频率很高，注意安排休息日，避免肩部劳损。');
+  else li.push('💪 频率稳定在 <b>每周 '+perWeek.toFixed(1)+' 次</b>，节奏保持得很好。');
+  if(n>=6){
+    /* 滚动窗口对比：数据量增大也不会失真 */
+    const rn=n>=15?5:3;
+    const recent=s.slice(-rn),base=s.slice(Math.max(0,n-rn*2),n-rn);
+    const bp=base.map(paceOf).filter(p=>p<=240),rp=recent.map(paceOf).filter(p=>p<=240);
+    if(bp.length&&rp.length){
+      const p0=avg(bp),p1=avg(rp);
+      const diff=(p0-p1)/p0*100;
+      if(diff>2)li.push('⚡ 最近 '+rn+' 次平均配速比此前 '+base.length+' 次<b>快了 '+diff.toFixed(0)+'%</b>（'+fmtPace(p0)+' → '+fmtPace(p1)+'），进步明显！');
+      else if(diff<-2)li.push('🐢 最近 '+rn+' 次配速比此前慢了 '+(-diff).toFixed(0)+'%，可能是疲劳或状态波动，注意休息恢复。');
+      else li.push('➖ 配速基本稳定在 '+fmtPace(p1)+'/100米。');
+    }
+    const hrs=s.filter(r=>r.avgHr);
+    if(hrs.length){
+      const lo=hrs.reduce((a,r)=>r.avgHr<a.avgHr?r:a);
+      li.push('❤️ 最低单场平均心率 <b>'+lo.avgHr+'</b>（'+dateCN(lo.date)+' · '+lo.stroke+' · '+fmtPace(paceOf(lo))+'/100米），当时又快又稳。');
+    }
+  }
+  const sw=s.filter(r=>r.swolfAvg);
+  if(sw.length>=6){
+    const rn=sw.length>=15?5:3;
+    const base=sw.slice(Math.max(0,sw.length-rn*2),sw.length-rn);
+    const bw=base.map(r=>r.swolfAvg).filter(v=>v<=100),rw=sw.slice(-rn).map(r=>r.swolfAvg).filter(v=>v<=100);
+    if(bw.length&&rw.length){
+      const w0=avg(bw),w1=avg(rw);
+      if(w1<w0-2)li.push('🌀 平均SWOLF由此前 '+base.length+' 场的 <b>'+Math.round(w0)+'</b> 降至最近 '+rn+' 场的 <b>'+Math.round(w1)+'</b>（数值越低越高效），游进效率提升约 <b>'+Math.round((w0-w1)/w0*100)+'%</b>。');
+    }
+    const bb=sw.reduce((a,b)=>((b.swolfBest||999)<(a.swolfBest||999))?b:a);
+    if(bb.swolfBest)li.push('🏆 历史最佳单趟SWOLF <b>'+bb.swolfBest+'</b>（'+dateCN(bb.date)+'），单趟效率的巅峰时刻。');
+  }
+  const pl=s.filter(r=>r.laps&&r.strokes).map(r=>({d:r.date,v:r.strokes/r.laps}));
+  if(pl.length){
+    const bl=pl.reduce((a,b)=>b.v<a.v?b:a);
+    li.push('🎯 历史最低单趟划水 <b>'+bl.v.toFixed(1)+' 次/趟</b>（'+getPool()+'米池，'+dateCN(bl.d)+'），滑行与流线型的最佳体现。');
+  }
+  const cnt={};
+  s.forEach(r=>{cnt[r.stroke]=(cnt[r.stroke]||0)+1;});
+  const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1])[0];
+  li.push('🏊 最常游的姿势是 <b>'+top[0]+'</b>，占 '+Math.round(top[1]/n*100)+'%；想均衡发展可以加入其他泳姿练习。');
+  const longest=s.reduce((a,r)=>r.distance>a.distance?r:a);
+  li.push('🏅 单次最长 <b>'+longest.distance+' 米</b>（'+longest.date+'），下次可尝试 +10% 逐步拉长。');
+  box.innerHTML=li.map(x=>'<li>'+x+'</li>').join('');
+}
+
+/* ============ 记录列表 ============ */
+function rowVal(r,k){
+  if(k==='pace')return paceOf(r);
+  const v=r[k];
+  return (v===null||v===undefined)?((typeof r[k]==='string')?'':-1):v;
+}
+function renderTable(){
+  const tbody=document.getElementById('tbody');
+  document.querySelectorAll('#thead th[data-key]').forEach(th=>{
+    const arr=th.querySelector('.arr');
+    arr.textContent=th.dataset.key===sortKey?(sortDir>0?'▲':'▼'):'';
+  });
+  const rows=[...records].sort((a,b)=>{
+    const va=rowVal(a,sortKey),vb=rowVal(b,sortKey);
+    const c=(typeof va==='string')?String(va).localeCompare(String(vb)):(va-vb);
+    return c*sortDir;
+  });
+  if(!rows.length){tbody.innerHTML='<tr><td colspan="11"><div class="no-data">还没有记录，点右上角「＋ 添加记录」</div></td></tr>';return;}
+  tbody.innerHTML=rows.map(r=>{
+    const note=r.note?'<div class="sub">📝 '+esc(r.note)+'</div>':'';
+    const ops='<button type="button" data-act="cmp" data-id="'+r.id+'" title="加入对比">⚖️</button><button type="button" data-act="share" data-id="'+r.id+'" title="生成分享海报">📸</button><button type="button" data-act="edit" data-id="'+r.id+'" title="编辑">✏️</button><button type="button" data-act="del" data-id="'+r.id+'" title="删除">🗑️</button>';
+    return '<tr>'+
+      '<td><b>'+dateCN(r.date)+'</b><div class="sub">'+wk(r.date)+' '+(r.time||'')+'</div>'+note+'</td>'+
+      '<td>'+esc(r.stroke)+(r.demo?'<span class="badge">示例</span>':'')+'</td>'+
+      '<td>'+r.distance+'</td>'+
+      '<td>'+fmtDur(r.durationSec)+'</td>'+
+      '<td>'+fmtPace(paceOf(r))+'</td>'+
+      '<td>'+(r.calories||'-')+'</td>'+
+      '<td>'+(r.avgHr||'-')+'</td>'+
+      '<td>'+(r.maxHr||'-')+'</td>'+
+      '<td>'+(r.swolfAvg?r.swolfAvg+'/'+(r.swolfBest||'-'):'-')+'</td>'+
+      '<td>'+(r.laps||'-')+'</td>'+
+      '<td class="ops">'+ops+'</td>'+
+    '</tr>';
+  }).join('');
+}
+
+/* ============ 分享海报（Canvas 渲染，可下载 PNG） ============ */
+let posterRec=null;
+function fmtNum(n){return String(n).replace(/\B(?=(\d{3})+(?!\d))/g,',');}
+function fmtDiffSec(sec){sec=Math.round(sec);return sec>=60?Math.floor(sec/60)+'分'+(sec%60)+'秒':sec+'秒';}
+function fmtDateFull(ds){const d=new Date(ds+'T00:00:00');return d.getFullYear()+'年'+(d.getMonth()+1)+'月'+d.getDate()+'日';}
+function strokeDesc(r){return r.stroke==='蛙自交替'?'蛙泳、自由泳交替':r.stroke==='蛙泳'?'蛙泳为主':r.stroke==='自由泳'?'自由泳为主':(r.stroke||'—')+'为主';}
+function computeHighlights(r,prev){
+  const h=[];
+  if(prev){
+    const dp=paceOf(prev)-paceOf(r);
+    if(dp>1)h.push(['速度提升','配速快'+Math.round(dp)+'秒/100米'+(r.durationSec<prev.durationSec?'，用时少'+fmtDiffSec(prev.durationSec-r.durationSec):'')]);
+    if(r.avgHr&&prev.avgHr&&r.avgHr<prev.avgHr)h.push(['心率下降','心率降低'+(prev.avgHr-r.avgHr)+'次/分，状态更好！']);
+    if(r.swolfAvg&&prev.swolfAvg&&r.swolfAvg<prev.swolfAvg)h.push(['效率改善','SWOLF '+prev.swolfAvg+'→'+r.swolfAvg+'，效率持续提升！']);
+    if(r.laps&&r.strokes&&prev.laps&&prev.strokes&&r.strokes/r.laps<prev.strokes/prev.laps-0.05)h.push(['划水更高效','单趟划水降至'+(r.strokes/r.laps).toFixed(1)+'次，滑行更充分']);
+    if(r.distance>prev.distance*1.08)h.push(['耐力进步','单次距离增至'+fmtNum(r.distance)+'米，稳中有进！']);
+  }
+  const wb=records.filter(x=>x.swolfBest);
+  if(r.swolfBest&&wb.length&&r.swolfBest<=Math.min(...wb.map(x=>x.swolfBest)))h.push(['效率巅峰','最佳SWOLF '+r.swolfBest+'，历史最佳水平！']);
+  if(r.calories)h.push(['能量消耗','消耗 '+r.calories+' 千卡，燃脂满满！']);
+  if(!h.length)h.push(['稳定输出','完成 '+fmtNum(r.distance)+' 米，保持节奏就是胜利！']);
+  return h.slice(0,3);
+}
+function rrect(ctx,x,y,w,h,r2){ctx.beginPath();ctx.moveTo(x+r2,y);ctx.arcTo(x+w,y,x+w,y+h,r2);ctx.arcTo(x+w,y+h,x,y+h,r2);ctx.arcTo(x,y+h,x,y,r2);ctx.arcTo(x,y,x+w,y,r2);ctx.closePath();}
+function card(ctx,x,y,w,h){
+  ctx.save();
+  ctx.shadowColor='rgba(9,60,90,.14)';ctx.shadowBlur=14;ctx.shadowOffsetY=5;
+  ctx.fillStyle='#ffffff';
+  rrect(ctx,x,y,w,h,16);ctx.fill();
+  ctx.restore();
+}
+function pill(ctx,x,y,txt){
+  ctx.textAlign='left';
+  ctx.font='600 24px "PingFang SC","Microsoft YaHei",sans-serif';
+  const w=ctx.measureText(txt).width+44;
+  rrect(ctx,x,y,w,42,21);
+  ctx.fillStyle='#0b6aa8';ctx.fill();
+  ctx.fillStyle='#fff';ctx.fillText(txt,x+22,y+29);
+}
+function tagPill(ctx,cx,y,txt,kind){
+  ctx.textAlign='left';
+  const colors={good:['#e2f5ea','#1fa35c'],bad:['#fdeae0','#e8642e'],neutral:['#e8f1f6','#4a7f9b']};
+  const c=colors[kind]||colors.neutral;
+  ctx.font='700 22px "PingFang SC","Microsoft YaHei",sans-serif';
+  const w=ctx.measureText(txt).width+30;
+  rrect(ctx,cx-w/2,y,w,36,18);
+  ctx.fillStyle=c[0];ctx.fill();
+  ctx.fillStyle=c[1];ctx.fillText(txt,cx-w/2+15,y+25);
+}
+function bubble(ctx,x,y,txt,color,above){
+  ctx.textAlign='left';
+  ctx.font='700 20px "PingFang SC","Microsoft YaHei",sans-serif';
+  const w=ctx.measureText(txt).width+20;
+  let bx=x-w/2,by=above?y-44:y+12;
+  if(by<918)by=918;
+  bx=Math.max(50,Math.min(bx,700-w));
+  rrect(ctx,bx,by,w,30,8);
+  ctx.fillStyle='#fff';ctx.fill();
+  ctx.strokeStyle=color;ctx.lineWidth=1.5;ctx.stroke();
+  ctx.fillStyle=color;ctx.fillText(txt,bx+10,by+21);
+}
+function showPoster(r){
+  posterRec=r;
+  const cv=document.getElementById('posterCanvas');
+  const W=750,H=1180,dpr=2;
+  cv.width=W*dpr;cv.height=H*dpr;
+  const ctx=cv.getContext('2d');ctx.scale(dpr,dpr);
+  const F=(w,s)=>w+' '+s+'px "PingFang SC","Microsoft YaHei",sans-serif';
+  const asc=sortedAsc();
+  const idx=asc.findIndex(x=>x.id===r.id);
+  const prev=idx>0?asc[idx-1]:null;
+  const trend=asc.slice(Math.max(0,idx-3),idx+1);
+  /* 浅蓝水色背景 */
+  const g=ctx.createLinearGradient(0,0,0,H);
+  g.addColorStop(0,'#8ed7f0');g.addColorStop(.5,'#c7ebfa');g.addColorStop(1,'#e6f6fd');
+  ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  ctx.fillStyle='rgba(255,255,255,.4)';
+  ctx.beginPath();ctx.ellipse(W+30,-30,240,110,0,0,Math.PI*2);ctx.fill();
+  ctx.beginPath();ctx.ellipse(-40,60,200,90,0,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='rgba(22,115,184,.10)';
+  ctx.beginPath();ctx.ellipse(W/2,H+60,420,120,0,0,Math.PI*2);ctx.fill();
+  /* 标题 */
+  rrect(ctx,W/2-190,56,380,28,8);ctx.fillStyle='rgba(255,214,110,.95)';ctx.fill();
+  ctx.textAlign='center';
+  ctx.fillStyle='#0b3b5c';ctx.font=F(800,46);ctx.fillText('我的游泳进步之路',W/2,84);
+  ctx.fillStyle='#1673b8';ctx.font=F(600,25);ctx.fillText('坚持训练 · 持续提升',W/2,124);
+  ctx.textAlign='left';
+  /* 卡一：最新一次记录 */
+  card(ctx,36,150,678,216);
+  pill(ctx,56,168,'📅 最新一次记录 · '+fmtDateFull(r.date)+' '+wk(r.date));
+  const rPace=paceOf(r),pPace=prev?paceOf(prev):null;
+  const tagPace=!prev?['首条记录','neutral']:rPace<pPace-2?['更快了！','bad']:rPace>pPace+2?['节奏放松','neutral']:['保持稳定','neutral'];
+  const tagHr=!r.avgHr?null:!prev||!prev.avgHr?['继续加油','neutral']:r.avgHr<prev.avgHr?['更低了！','good']:r.avgHr>prev.avgHr?['强度更高','neutral']:['持平','neutral'];
+  const tagSw=!r.swolfAvg?null:!prev||!prev.swolfAvg?['持续记录','neutral']:r.swolfAvg<prev.swolfAvg?['继续改善！','good']:r.swolfAvg>prev.swolfAvg?['略有波动','neutral']:['持平','neutral'];
+  const colX=[36+85,36+85+169.5,36+85+339,36+85+508.5];
+  const statCol=(cx,label,drawVal,sub,tag)=>{
+    ctx.textAlign='center';
+    ctx.fillStyle='#3c6a86';ctx.font=F(500,21);ctx.fillText(label,cx,258);
+    ctx.textAlign='left';
+    drawVal(cx);
+    if(sub){ctx.fillStyle='#1673b8';ctx.font=F(600,23);ctx.textAlign='center';ctx.fillText(sub,cx,342);ctx.textAlign='left';}
+    if(tag)tagPill(ctx,cx,316,tag[0],tag[1]);
+  };
+  statCol(colX[0],'🌊 游泳距离',cx=>{
+    ctx.textAlign='left';
+    ctx.fillStyle='#0b3b5c';ctx.font=F(800,46);
+    const v=fmtNum(r.distance),w1=ctx.measureText(v).width;
+    ctx.font=F(400,24);
+    const u=' 米',w2=ctx.measureText(u).width;
+    ctx.font=F(800,46);ctx.fillText(v,cx-(w1+w2)/2,306);
+    ctx.font=F(400,24);ctx.fillText(u,cx-(w1+w2)/2+w1+2,306);
+  },'⏱ '+fmtDur(r.durationSec),null);
+  statCol(colX[1],'⏱ 平均配速',cx=>{
+    ctx.textAlign='left';
+    ctx.fillStyle='#0b3b5c';ctx.font=F(700,42);
+    const v=fmtPace(rPace),w1=ctx.measureText(v).width;
+    ctx.font=F(400,19);
+    const u='/100m',w2=ctx.measureText(u).width;
+    ctx.font=F(700,42);ctx.fillText(v,cx-(w1+w2)/2,306);
+    ctx.font=F(400,19);ctx.fillText(u,cx-(w1+w2)/2+w1+2,306);
+  },'',tagPace);
+  statCol(colX[2],'❤️ 平均心率',cx=>{
+    ctx.textAlign='left';
+    ctx.fillStyle='#0b3b5c';ctx.font=F(700,42);
+    const v=r.avgHr?String(r.avgHr):'—',w1=ctx.measureText(v).width;
+    ctx.font=F(400,19);
+    const u=' bpm',w2=ctx.measureText(u).width;
+    ctx.font=F(700,42);ctx.fillText(v,cx-(w1+w2)/2,306);
+    ctx.font=F(400,19);ctx.fillText(u,cx-(w1+w2)/2+w1+2,306);
+  },'',tagHr);
+  statCol(colX[3],'🏆 平均SWOLF',cx=>{
+    ctx.textAlign='left';
+    ctx.fillStyle='#0b3b5c';ctx.font=F(700,42);
+    ctx.fillText(r.swolfAvg?String(r.swolfAvg):'—',cx-20,306);
+  },'',tagSw);
+  /* 卡二：与上次对比 */
+  card(ctx,36,382,678,256);
+  pill(ctx,56,400,'📈 与上次对比'+(prev?' · '+fmtDateFull(prev.date):''));
+  const GREEN='#1fa35c',ORANGE='#e8642e',BLUE='#1673b8',GRAY='#7c93a0';
+  if(!prev){
+    ctx.fillStyle='#4a6b7d';ctx.font=F(500,24);
+    ctx.fillText('这是第 1 条记录，下次游泳后这里将自动展示对比！',100,560);
+  }else{
+    ctx.fillStyle='#3c6a86';ctx.font=F(700,21);
+    ctx.fillText('指标',76,474);ctx.fillText('上次',268,474);ctx.fillText('本次',428,474);ctx.fillText('变化',588,474);
+    const dPace=Math.round(pPace-rPace);
+    const rows=[];
+    const dDist=r.distance-prev.distance;
+    rows.push(['距离',fmtNum(prev.distance)+' 米',fmtNum(r.distance)+' 米',[dDist===0?'持平':(dDist>0?'+':'')+fmtNum(dDist)+' 米',BLUE]]);
+    const dDur=r.durationSec-prev.durationSec;
+    rows.push(['时间',fmtDur(prev.durationSec),fmtDur(r.durationSec),[dDur===0?'持平':dDur<0?'快 '+fmtDiffSec(-dDur):'慢 '+fmtDiffSec(dDur),dDur<0?GREEN:ORANGE]]);
+    rows.push(['平均配速',fmtPace(pPace),fmtPace(rPace),[dPace===0?'持平':dPace>0?'快 '+dPace+' 秒/100m':'慢 '+(-dPace)+' 秒/100m',dPace>0?GREEN:ORANGE]]);
+    rows.push(['平均心率',prev.avgHr?prev.avgHr+' bpm':'—',r.avgHr?r.avgHr+' bpm':'—',(()=>{if(!prev.avgHr||!r.avgHr)return['—',GRAY];const d=r.avgHr-prev.avgHr;return d===0?['持平',GRAY]:d<0?['↓ '+(-d),GREEN]:['↑ '+d,ORANGE];})()]);
+    rows.push(['平均 SWOLF',prev.swolfAvg||'—',r.swolfAvg||'—',(()=>{if(!prev.swolfAvg||!r.swolfAvg)return['—',GRAY];const d=r.swolfAvg-prev.swolfAvg;return d===0?['持平',GRAY]:d<0?['↓ '+(-d),GREEN]:['↑ '+d,ORANGE];})()]);
+    rows.forEach((row,i)=>{
+      const yB=496+i*32;
+      if(i%2===0){ctx.fillStyle='#f0f8fc';rrect(ctx,52,yB-22,646,30,8);ctx.fill();}
+      ctx.fillStyle='#254a5e';ctx.font=F(500,21);
+      ctx.fillText(row[0],76,yB);
+      ctx.fillText(row[1],268,yB);
+      ctx.fillText(row[2],428,yB);
+      ctx.fillStyle=row[3][1];ctx.font=F(700,21);
+      ctx.fillText(row[3][0],588,yB);
+    });
+  }
+  /* 卡三：三大亮点 + 泳姿 */
+  card(ctx,36,650,432,212);
+  pill(ctx,56,668,'🏆 本次三大亮点');
+  computeHighlights(r,prev).forEach((hl,i)=>{
+    const y=746+i*45;
+    ctx.fillStyle='#1fa35c';ctx.beginPath();ctx.arc(72,y-7,13,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#fff';ctx.font=F(700,16);ctx.textAlign='center';ctx.fillText('✓',72,y-1);ctx.textAlign='left';
+    ctx.fillStyle='#0b3b5c';ctx.font=F(700,22);ctx.fillText(hl[0],94,y+1);
+    ctx.fillStyle='#4a6b7d';ctx.font=F(400,17);
+    let txt=hl[1];
+    while(ctx.measureText(txt).width>356&&txt.length>2)txt=txt.slice(0,-1);
+    if(txt!==hl[1])txt+='…';
+    ctx.fillText(txt,94,y+22);
+  });
+  ctx.fillStyle='#fff7e8';rrect(ctx,484,650,230,212,16);ctx.fill();
+  ctx.fillStyle='#b7791f';ctx.font=F(700,24);ctx.fillText('💡 泳姿情况',508,700);
+  ctx.fillStyle='#5a5245';ctx.font=F(400,20);ctx.fillText('本次包含：',508,738);
+  ctx.fillStyle='#0b3b5c';ctx.font=F(600,23);
+  const sd=strokeDesc(r);
+  if(ctx.measureText(sd).width>190){ctx.font=F(600,20);}
+  ctx.fillText(sd,508,770);
+  ctx.font=F(400,46);ctx.fillText('🏊',640,850);
+  /* 卡四：近期趋势 */
+  card(ctx,36,876,678,206);
+  pill(ctx,56,894,'📈 近期趋势 · 配速 & SWOLF');
+  ctx.fillStyle=BLUE;ctx.beginPath();ctx.arc(510,915,6,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#3c6a86';ctx.font=F(500,19);ctx.fillText('配速',522,922);
+  ctx.fillStyle='#1fa35c';ctx.beginPath();ctx.arc(590,915,6,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#3c6a86';ctx.fillText('SWOLF',602,922);
+  const tp=trend.filter(x=>x.distance>0),ts=trend.filter(x=>x.swolfAvg);
+  const xAt=i=>tp.length>1?90+570*i/(tp.length-1):385;
+  const yBand=(v,lo,hi,a,b)=>b-((v-lo)/(hi-lo||1))*(b-a);
+  const pVs=tp.map(paceOf),sVs=ts.map(x=>x.swolfAvg);
+  if(pVs.length>1){
+    const lo=Math.min(...pVs)-4,hi=Math.max(...pVs)+4;
+    ctx.strokeStyle=BLUE;ctx.lineWidth=2.5;ctx.beginPath();
+    pVs.forEach((v,i)=>{const px=xAt(i),py=yBand(v,lo,hi,950,1015);i?ctx.lineTo(px,py):ctx.moveTo(px,py);});ctx.stroke();
+    pVs.forEach((v,i)=>{
+      const px=xAt(i),py=yBand(v,lo,hi,950,1015);
+      ctx.fillStyle=BLUE;ctx.beginPath();ctx.arc(px,py,5,0,Math.PI*2);ctx.fill();
+      bubble(ctx,px,py,fmtPace(v),BLUE,true);
+    });
+  }
+  if(sVs.length>1){
+    const lo=Math.min(...sVs)-2,hi=Math.max(...sVs)+2;
+    ctx.strokeStyle='#1fa35c';ctx.lineWidth=2.5;ctx.setLineDash([6,4]);ctx.beginPath();
+    sVs.forEach((v,i)=>{const px=xAt(i),py=yBand(v,lo,hi,975,1020);i?ctx.lineTo(px,py):ctx.moveTo(px,py);});ctx.stroke();
+    ctx.setLineDash([]);
+    sVs.forEach((v,i)=>{
+      const px=xAt(i),py=yBand(v,lo,hi,975,1020);
+      ctx.fillStyle='#1fa35c';ctx.beginPath();ctx.arc(px,py,5,0,Math.PI*2);ctx.fill();
+      bubble(ctx,px,py,String(v),'#1fa35c',false);
+    });
+  }
+  ctx.textAlign='center';
+  tp.forEach((x,i)=>{ctx.fillStyle='#3c6a86';ctx.font=F(500,20);ctx.fillText(labelMD(x.date),xAt(i),1078);});
+  ctx.textAlign='left';
+  /* 底部横幅 */
+  ctx.save();
+  ctx.translate(W/2,1130);ctx.rotate(-0.022);
+  ctx.shadowColor='rgba(9,60,90,.3)';ctx.shadowBlur=16;ctx.shadowOffsetY=8;
+  rrect(ctx,-330,-40,660,80,14);ctx.fillStyle='#0b6aa8';ctx.fill();
+  ctx.shadowColor='transparent';ctx.shadowBlur=0;ctx.shadowOffsetY=0;
+  ctx.textAlign='center';ctx.fillStyle='#fff';
+  ctx.font='italic 800 36px "PingFang SC","Microsoft YaHei",sans-serif';
+  ctx.fillText('继续保持，向更好的自己出发！',0,13);
+  ctx.restore();ctx.textAlign='left';
+  ctx.fillStyle='rgba(22,115,184,.55)';ctx.font=F(500,20);
+  ctx.fillText('Swim Log · '+getPool()+'米池 · 数据来自小米运动健康',40,1170);
+  document.getElementById('posterMask').classList.add('open');
+}
+
+/* ============ 两场对比 ============ */
+let cmpA=null;
+function cmpPush(rows,label,va,vb,better,fmt,unit){
+  const f=v=>(v==null||v===undefined)?'—':(fmt?fmt(v):String(v));
+  let dt,color;
+  if(va==null||vb==null){dt='—';color='#7c93a0';}
+  else{
+    const d=+(vb-va).toFixed(1);
+    if(d===0){dt='持平';color='#7c93a0';}
+    else if(better==='none'){dt=(d>0?'+':'-')+Math.abs(d)+(unit||'');color='#1673b8';}
+    else{const good=(better==='low'?d<0:d>0);dt=(d<0?'↓ ':'↑ ')+Math.abs(d)+(unit||'');color=good?'#1fa35c':'#e8642e';}
+  }
+  rows.push('<tr><td>'+label+'</td><td class="num">'+f(va)+'</td><td class="num">'+f(vb)+'</td><td class="num" style="color:'+color+';font-weight:700">'+dt+'</td></tr>');
+}
+function showCompare(ra,rb){
+  const asc=sortedAsc();
+  const ia=asc.findIndex(x=>x.id===ra.id),ib=asc.findIndex(x=>x.id===rb.id);
+  const older=ia<ib?ra:rb,newer=ia<ib?rb:ra;
+  const rows=[];
+  cmpPush(rows,'距离',older.distance,newer.distance,'none',v=>fmtNum(v)+' 米',' 米');
+  cmpPush(rows,'时长',older.durationSec,newer.durationSec,'low',v=>fmtDur(v),' 秒');
+  cmpPush(rows,'平均配速',Math.round(paceOf(older)),Math.round(paceOf(newer)),'low',v=>fmtPace(v),' 秒/100m');
+  cmpPush(rows,'平均心率',older.avgHr,newer.avgHr,'low',v=>v+' bpm','');
+  cmpPush(rows,'最高心率',older.maxHr,newer.maxHr,'low',v=>v+' bpm','');
+  cmpPush(rows,'平均SWOLF',older.swolfAvg,newer.swolfAvg,'low',null,'');
+  cmpPush(rows,'最佳SWOLF',older.swolfBest,newer.swolfBest,'low',null,'');
+  cmpPush(rows,'趟数',older.laps,newer.laps,'none',null,' 趟');
+  cmpPush(rows,'单趟划水',(older.laps&&older.strokes)?+(older.strokes/older.laps).toFixed(1):null,(newer.laps&&newer.strokes)?+(newer.strokes/newer.laps).toFixed(1):null,'low',v=>v+' 次','');
+  cmpPush(rows,'卡路里',older.calories||null,newer.calories||null,'none',null,' 千卡');
+  cmpPush(rows,'训练效果',older.teScore,newer.teScore,'high',null,'');
+  document.getElementById('cmpBody').innerHTML=
+    '<div style="font-size:13px;color:var(--muted);margin-bottom:8px">'+dateCN(older.date)+'（早）→ '+dateCN(newer.date)+'（晚）'+
+    (older.stroke===newer.stroke?' · '+older.stroke:'：'+older.stroke+' → '+newer.stroke)+'</div>'+
+    '<table class="cmp-table"><thead><tr><th>指标</th><th style="text-align:right">'+dateCN(older.date)+'</th>'+
+    '<th style="text-align:right">'+dateCN(newer.date)+'</th><th style="text-align:right">变化</th></tr></thead><tbody>'+
+    rows.join('')+'</tbody></table>';
+  document.getElementById('cmpMask').classList.add('open');
+}
+
+/* ============ 年度报告（动画故事模式） ============ */
+let rSlides=[],rIdx=0;
+function countUp(el,to,dec,suffix,dur){
+  dec=dec||0;dur=dur||1100;
+  const t0=performance.now();
+  const step=t=>{
+    const p=Math.min((t-t0)/dur,1),e=1-Math.pow(1-p,3);
+    el.textContent=(to*e).toFixed(dec)+(suffix||'');
+    if(p<1)requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+function buildReport(){
+  const year=Math.max.apply(null,records.map(r=>+r.date.slice(0,4)));
+  const rs=sortedAsc().filter(r=>r.date.startsWith(year));
+  const n=rs.length;
+  const dist=rs.reduce((a,r)=>a+r.distance,0),km=dist/1000;
+  const dur=rs.reduce((a,r)=>a+r.durationSec,0);
+  const laps=rs.reduce((a,r)=>a+(r.laps||0),0);
+  const strokes=rs.reduce((a,r)=>a+(r.strokes||0),0);
+  const avg=a=>a.reduce((x,y)=>x+y,0)/a.length;
+  const p0=avg(rs.slice(0,3).map(paceOf)),p1=avg(rs.slice(-3).map(paceOf));
+  const sw=rs.filter(r=>r.swolfAvg);
+  const w0=sw.length>2?avg(sw.slice(0,3).map(r=>r.swolfAvg)):null;
+  const w1=sw.length>2?avg(sw.slice(-3).map(r=>r.swolfAvg)):null;
+  const pls=rs.filter(r=>r.laps&&r.strokes).map(r=>r.strokes/r.laps);
+  const s0=pls.length>2?avg(pls.slice(0,3)):null,s1=pls.length>2?avg(pls.slice(-3)):null;
+  const bests=records.map(r=>r.swolfBest).filter(v=>v);
+  const minBest=bests.length?Math.min(...bests):null;
+  const maxDur=rs.reduce((a,r)=>r.durationSec>a.durationSec?r:a);
+  const maxDist=rs.reduce((a,r)=>r.distance>a.distance?r:a);
+  const days=[...new Set(rs.map(r=>r.date))].sort();
+  let maxS=0,cur=0,prevDay=null;
+  days.forEach(d=>{if(prevDay&&(new Date(d)-new Date(prevDay))/864e5===1)cur++;else cur=1;maxS=Math.max(maxS,cur);prevDay=d;});
+  const wc={};rs.forEach(r=>{const k=wk(r.date);wc[k]=(wc[k]||0)+1;});
+  const fav=Object.entries(wc).sort((a,b)=>b[1]-a[1])[0];
+  const perWeek=n/Math.max((new Date(rs[n-1].date)-new Date(rs[0].date))/6048e5,1/7);
+  const hrRecs=rs.filter(r=>r.avgHr);
+  const recover=hrRecs.reduce((a,r)=>!a||r.avgHr<a.avgHr?r:a,null);
+  const calmC=hrRecs.filter(r=>paceOf(r)<=150);
+  const calm=calmC.reduce((a,r)=>!a||r.avgHr<a.avgHr?r:a,null);
+  const peak=rs.filter(r=>r.maxHr).reduce((a,r)=>!a||r.maxHr>a.maxHr?r:a,null);
+  const minPace=Math.min(...rs.map(paceOf));
+  const pool=getPool();
+  const landmarks=[
+    ['西湖环湖','约13.7 km',13.7,' 圈'],
+    ['琼州海峡横渡','约22.5 km',22.5,' 次'],
+    ['英吉利海峡','约33 km',33,''],
+  ];
+  const lmHtml=landmarks.map(l=>{
+    const pct=Math.min(km/l[2]*100,100);
+    const txt=km>=l[2]?'×'+(km/l[2]).toFixed(1)+l[3]:'还差 '+(l[2]-km).toFixed(1)+' km';
+    return '<div class="r-bar"><div class="t"><span>'+l[0]+'（'+l[1]+'）</span><span>'+txt+'</span></div><div class="tr"><i style="width:'+pct.toFixed(1)+'%"></i></div></div>';
+  }).join('');
+  const chips=arr=>'<div class="r-chips">'+arr.map(c=>'<div class="r-chip"><div class="v">'+c[1]+'</div><div class="l">'+c[0]+'</div></div>').join('')+'</div>';
+  const badges=[
+    ['🌊','启程','完成第 1 场记录',n>=1,null],
+    ['🎯','万米俱乐部','累计游满 10 千米',km>=10,[dist,10000]],
+    ['⚡','效率精英','最佳单趟 SWOLF ≤ 45',minBest!=null&&minBest<=45,null],
+    ['💓','从容之心','单场平均心率 ≤ 125',!!calm&&calm.avgHr<=125,null],
+    ['🏃','破壁之战','单场配速进入 2\'20"',minPace<=140,null],
+    ['🔥','三连击','连续 3 天游泳',maxS>=3,null],
+    ['🐟','1500米挑战','单次游满 1500 米',maxDist.distance>=1500,[maxDist.distance,1500]],
+    ['🏔','25千米里程碑','累计游满 25 千米',km>=25,[dist,25000]],
+  ];
+  const done=badges.filter(b=>b[3]).length;
+  const badgeHtml=badges.map(b=>{
+    let tail=b[3]?'<div class="ds" style="color:#ffd982">已解锁 ✓</div>':'';
+    if(!b[3]&&b[4]){
+      const pct=Math.min(100,b[4][0]/b[4][1]*100).toFixed(0);
+      tail='<div class="pg"><i style="width:'+pct+'%"></i></div><div class="ds">'+fmtNum(Math.round(b[4][0]))+' / '+fmtNum(b[4][1])+' 米</div>';
+    }
+    return '<div class="r-badge'+(b[3]?'':' off')+'"><div class="ic">'+b[0]+'</div><div class="nm">'+b[1]+'</div><div class="ds">'+b[2]+'</div>'+tail+'</div>';
+  }).join('');
+  const slides=[
+    '<div style="font-size:52px">🏊</div><div class="r-big" style="font-size:42px">我的'+year+' 游泳年度报告</div><div class="r-sub">'+n+' 场训练 · '+dateCN(rs[0].date)+' — '+dateCN(rs[n-1].date)+'</div><div class="r-tag">点击任意位置开始 ▸</div>',
+    '<div class="r-tag">这一年，你在水里</div><div class="r-num"><span data-count="'+km.toFixed(2)+'" data-dec="2"></span><span style="font-size:28px;color:#eaf6fb"> 千米</span></div><div class="r-sub">在'+pool+'米泳池往返了 <b>'+laps+'</b> 趟 · 划水 <b>'+fmtNum(strokes)+'</b> 次</div><div class="r-bars">'+lmHtml+'</div>',
+    '<div class="r-tag">泡在水里的时间</div><div class="r-num"><span data-count="'+(dur/3600).toFixed(1)+'" data-dec="1"></span><span style="font-size:28px;color:#eaf6fb"> 小时</span></div>'+chips([['最长一次',fmtDur(maxDur.durationSec)+' · '+dateCN(maxDur.date)],['游得最远',maxDist.distance+' 米 · '+dateCN(maxDist.date)],['平均每次',Math.round(dist/n)+' 米']]),
+    '<div class="r-tag">配速进化 · 最初三次 → 最近三次</div><div class="r-big" style="font-size:38px">'+fmtPace(p0)+' → '+fmtPace(p1)+'</div><div class="r-num">↓<span data-count="'+Math.round((p0-p1)/p0*100)+'" data-dec="0" data-suffix="%"></span></div><div class="r-sub">每 100 米少用 '+Math.round(p0-p1)+' 秒</div>',
+    '<div class="r-tag">泳效进化 · SWOLF 越低越高效</div>'+chips([
+      ['平均SWOLF',(w0!=null?Math.round(w0):'—')+' → <span style="color:#ffd982">'+(w1!=null?Math.round(w1):'—')+'</span>'],
+      ['单趟划水',(s0!=null?s0.toFixed(1):'—')+' → '+(s1!=null?s1.toFixed(1):'—')+' 次'],
+      ['历史最佳单趟',minBest!=null?minBest:'—'],
+    ])+'<div class="r-sub">每一趟比最初少划 '+((s0!=null&&s1!=null)?(s0-s1).toFixed(1):'?')+' 次——水感在悄悄变好</div>',
+    '<div class="r-tag">心率会说话</div>'+chips([
+      ['从容巡航 · '+dateCN(calm.date),calm.avgHr+' bpm @ '+fmtPace(paceOf(calm))],
+      ['巅峰冲刺 · '+dateCN(peak.date),peak.maxHr+' bpm 最高'],
+      ['深度恢复 · '+dateCN(recover.date),recover.avgHr+' bpm'],
+    ])+'<div class="r-sub">更快的配速、更稳的心脏——有氧引擎真的升级了</div>',
+    '<div class="r-tag">坚持的样子</div>'+chips([
+      [year+' 年训练',n+' 场'],
+      ['平均频率',perWeek.toFixed(1)+' 次/周'],
+      ['最常下水',fav[0]+' · '+fav[1]+' 次'],
+      ['最长连游',maxS+' 天'],
+    ])+'<div class="r-sub">每一周的稳定，都是给未来的礼物</div>',
+    '<div class="r-tag">解锁徽章 '+done+' / '+badges.length+'</div><div class="r-badges">'+badgeHtml+'</div>',
+    '<div style="font-size:48px">🌅</div><div class="r-big" style="font-size:34px">'+(year+1)+'，继续向更好的自己出发！</div><div class="r-sub">本报告由 Swim Log 依据你的 '+n+' 场真实记录自动生成</div><div style="display:flex;gap:12px;margin-top:8px"><button class="btn gold" id="btnReplay" type="button">↻ 再看一遍</button><button class="btn" id="btnReportDone" type="button">关 闭</button></div>',
+  ];
+  const stage=document.getElementById('reportStage');
+  stage.innerHTML=slides.map(s=>'<div class="rslide">'+s+'</div>').join('');
+  rSlides=[...stage.children];
+  document.getElementById('reportDots').innerHTML=slides.map(()=>'<i></i>').join('');
+}
+function rShow(i){
+  rIdx=Math.max(0,Math.min(i,rSlides.length-1));
+  rSlides.forEach((s,k)=>s.classList.toggle('on',k===rIdx));
+  document.querySelectorAll('#reportDots i').forEach((d,k)=>d.classList.toggle('on',k===rIdx));
+  document.getElementById('reportNextHint').style.display=rIdx>=rSlides.length-1?'none':'block';
+  rSlides[rIdx].querySelectorAll('[data-count]').forEach(el=>{
+    countUp(el,parseFloat(el.dataset.count),+(el.dataset.dec||0),el.dataset.suffix||'');
+  });
+}
+function openReport(){
+  if(!records.length){toast('暂无数据，先添加记录吧',true);return;}
+  buildReport();
+  document.getElementById('reportMask').classList.add('open');
+  rShow(0);
+}
+function closeReport(){document.getElementById('reportMask').classList.remove('open');}
+
+/* ============ 弹窗表单 ============ */
+function openModal(r){
+  editingId=r?r.id:null;
+  document.getElementById('modalTitle').textContent=r?'编辑记录':'添加记录';
+  document.getElementById('f-date').value=r?r.date:todayStr();
+  document.getElementById('f-time').value=r?(r.time||'09:00'):'09:00';
+  document.getElementById('f-stroke').value=r?r.stroke:'自由泳';
+  document.getElementById('f-dist').value=r?r.distance:'';
+  document.getElementById('f-min').value=r?Math.floor(r.durationSec/60):'';
+  document.getElementById('f-sec').value=r?Math.round(r.durationSec%60):'';
+  document.getElementById('f-kcal').value=(r&&r.calories)?r.calories:'';
+  document.getElementById('f-avghr').value=(r&&r.avgHr)?r.avgHr:'';
+  document.getElementById('f-maxhr').value=(r&&r.maxHr)?r.maxHr:'';
+  document.getElementById('f-laps').value=(r&&r.laps)?r.laps:'';
+  document.getElementById('f-strokes').value=(r&&r.strokes)?r.strokes:'';
+  document.getElementById('f-swavg').value=(r&&r.swolfAvg)?r.swolfAvg:'';
+  document.getElementById('f-swbest').value=(r&&r.swolfBest)?r.swolfBest:'';
+  document.getElementById('f-te').value=(r&&r.teScore)?r.teScore:'';
+  document.getElementById('f-aer').value=(r&&r.aerMin)?r.aerMin:'';
+  document.getElementById('f-anaer').value=(r&&r.anaerMin)?r.anaerMin:'';
+  document.getElementById('f-burn').value=(r&&r.burnMin)?r.burnMin:'';
+  document.getElementById('f-note').value=r?(r.note||''):'';
+  document.getElementById('btnCopyLast').style.display=editingId?'none':'inline-block';
+  document.getElementById('mask').classList.add('open');
+}
+function closeModal(){document.getElementById('mask').classList.remove('open');editingId=null;}
+
+/* ============ 全局渲染 / 初始化 ============ */
+function renderBanner(){
+  const c=records.filter(r=>r.demo).length;
+  const b=document.getElementById('banner');
+  if(!c){b.style.display='none';return;}
+  b.style.display='block';
+  b.innerHTML='当前包含 <b>'+c+' 条示例数据</b>（其中 1 条来自你的App截图：1020米/23分18秒/心率145-165，日期为占位）。'+
+    '预览效果后，可在列表中逐条「编辑/删除」，或对照App「＋ 添加记录」录入真实数据；也可先「清除示例数据」。';
+}
+function renderAll(){
+  renderBanner();renderSummary();renderPB();renderGoal();renderWeekly();renderHeatmap();renderCharts();renderInsights();renderTable();
+}
+
+function toast(msg,err){
+  const t=document.getElementById('toast');
+  t.textContent=msg;
+  t.classList.toggle('err',!!err);
+  t.classList.add('show');
+  clearTimeout(toast._t);
+  toast._t=setTimeout(()=>t.classList.remove('show'),2200);
+}
+
+document.addEventListener('DOMContentLoaded',function(){
+  let stored=load();
+  if(stored===null)stored=migrate();
+  records=stored.map(normRec).filter(Boolean);
+
+  const sel=document.getElementById('f-stroke');
+  sel.innerHTML=STROKES.map(s=>'<option>'+s+'</option>').join('');
+
+  /* 工具栏 */
+  document.getElementById('btnAdd').addEventListener('click',()=>openModal(null));
+  document.getElementById('btnClose').addEventListener('click',closeModal);
+  document.getElementById('btnCancel').addEventListener('click',closeModal);
+  document.getElementById('mask').addEventListener('click',e=>{if(e.target.id==='mask')closeModal();});
+
+  /* 分享海报与周目标 */
+  const closePoster=()=>document.getElementById('posterMask').classList.remove('open');
+  document.getElementById('btnPosterClose').addEventListener('click',closePoster);
+  document.getElementById('btnPosterClose2').addEventListener('click',closePoster);
+  document.getElementById('posterMask').addEventListener('click',e=>{if(e.target.id==='posterMask')closePoster();});
+  document.getElementById('btnPosterSave').addEventListener('click',()=>{
+    const cv=document.getElementById('posterCanvas');
+    cv.toBlob(b=>{
+      const a=document.createElement('a');
+      a.href=URL.createObjectURL(b);
+      a.download='游泳-'+(posterRec?posterRec.date:'记录')+'.png';
+      a.click();
+      setTimeout(()=>URL.revokeObjectURL(a.href),3000);
+      toast('海报已保存到下载');
+    });
+  });
+  document.getElementById('goalInput').addEventListener('change',e=>{
+    const v=+e.target.value;
+    if(v>0){localStorage.setItem('swim-goal-week',String(v));renderGoal();toast('周目标已更新：'+v+'米/周');}
+    else{e.target.value=getGoal();}
+  });
+  document.getElementById('poolInput').addEventListener('change',e=>{
+    const v=+e.target.value;
+    if(v>=10&&v<=100){localStorage.setItem('swim-pool-len',String(v));renderAll();toast('泳池长度已更新：'+v+'米');}
+    else{e.target.value=getPool();toast('泳池长度需在 10~100 米之间',true);}
+  });
+  document.getElementById('poolInput').value=getPool();
+
+  /* 复制上一场：预填表单 */
+  document.getElementById('btnCopyLast').addEventListener('click',()=>{
+    const asc=sortedAsc();
+    if(!asc.length){toast('暂无可复制的记录',true);return;}
+    const r=asc[asc.length-1];
+    const set=(id,v)=>{document.getElementById(id).value=v;};
+    set('f-date',todayStr());
+    set('f-time',r.time||'09:00');
+    set('f-stroke',r.stroke);
+    set('f-dist',r.distance);
+    set('f-min',Math.floor(r.durationSec/60));
+    set('f-sec',Math.round(r.durationSec%60));
+    set('f-kcal',r.calories||'');
+    set('f-avghr',r.avgHr||'');
+    set('f-maxhr',r.maxHr||'');
+    set('f-laps',r.laps||'');
+    set('f-strokes',r.strokes||'');
+    set('f-swavg',r.swolfAvg||'');
+    set('f-swbest',r.swolfBest||'');
+    set('f-te',r.teScore||'');
+    set('f-aer',r.aerMin||'');
+    set('f-anaer',r.anaerMin||'');
+    set('f-burn',r.burnMin||'');
+    set('f-note','');
+    toast('已按 '+dateCN(r.date)+' 的记录预填，日期改为今天');
+  });
+
+  /* 深色模式 */
+  const applyTheme=t=>{
+    document.documentElement.dataset.theme=t;
+    localStorage.setItem('swim-theme',t);
+    document.getElementById('btnTheme').textContent=t==='dark'?'☀️ 浅色':'🌙 深色';
+  };
+  applyTheme(localStorage.getItem('swim-theme')||(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'));
+  document.getElementById('btnTheme').addEventListener('click',()=>{
+    applyTheme(document.documentElement.dataset.theme==='dark'?'light':'dark');
+  });
+
+  /* CSV 导出 */
+  document.getElementById('btnCsv').addEventListener('click',()=>{
+    const q=s=>'"'+String(s==null?'':s).replace(/"/g,'""')+'"';
+    const lines=[['日期','时间','泳姿','距离(米)','时长(秒)','时长','配速(秒/100米)','卡路里','平均心率','最高心率','趟数','总划水','SWOLF平均','SWOLF最佳','训练效果','有氧(分)','无氧(分)','燃脂(分)','备注'].join(',')];
+    sortedAsc().forEach(r=>{
+      lines.push([r.date,q(r.time),q(r.stroke),r.distance,r.durationSec,q(fmtDur(r.durationSec)),Math.round(paceOf(r)),r.calories||'',r.avgHr||'',r.maxHr||'',r.laps||'',r.strokes||'',r.swolfAvg||'',r.swolfBest||'',r.teScore||'',r.aerMin||'',r.anaerMin||'',r.burnMin||'',q(r.note)].join(','));
+    });
+    const blob=new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'});
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(blob);
+    a.download='swim-records-'+todayStr().replace(/-/g,'')+'.csv';
+    a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href),3000);
+    localStorage.setItem('swim-last-export',String(Date.now()));
+    toast('已导出 CSV（Excel 可直接打开）');
+  });
+
+  /* 两场对比弹窗 */
+  const closeCmp=()=>document.getElementById('cmpMask').classList.remove('open');
+  document.getElementById('btnCmpClose').addEventListener('click',closeCmp);
+  document.getElementById('btnCmpClose2').addEventListener('click',closeCmp);
+  document.getElementById('cmpMask').addEventListener('click',e=>{if(e.target.id==='cmpMask')closeCmp();});
+
+  /* 年度报告 */
+  document.getElementById('btnReport').addEventListener('click',openReport);
+  document.getElementById('btnReportClose').addEventListener('click',closeReport);
+  const rm=document.getElementById('reportMask');
+  rm.addEventListener('click',e=>{
+    if(e.target.closest('button'))return;
+    if(rIdx>=rSlides.length-1)closeReport();else rShow(rIdx+1);
+  });
+  document.getElementById('reportStage').addEventListener('click',e=>{
+    if(e.target.id==='btnReplay')rShow(0);
+    if(e.target.id==='btnReportDone')closeReport();
+  });
+  document.addEventListener('keydown',e=>{
+    if(!document.getElementById('reportMask').classList.contains('open'))return;
+    if(e.key==='Escape')closeReport();
+    if(e.key==='ArrowRight'||e.key==='ArrowDown')rShow(rIdx+1);
+    if(e.key==='ArrowLeft'||e.key==='ArrowUp')rShow(rIdx-1);
+  });
+
+  document.getElementById('btnExport').addEventListener('click',()=>{
+    const blob=new Blob([JSON.stringify({app:'swim-log',exportedAt:new Date().toISOString(),records:records},null,2)],{type:'application/json'});
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(blob);
+    a.download='swim-records-'+todayStr().replace(/-/g,'')+'.json';
+    a.click();
+    URL.revokeObjectURL(a.href);
+    localStorage.setItem('swim-last-export',String(Date.now()));
+    toast('已导出 JSON 备份');
+  });
+
+  const fileInput=document.getElementById('fileInput');
+  document.getElementById('btnImport').addEventListener('click',()=>fileInput.click());
+  fileInput.addEventListener('change',e=>{
+    const f=e.target.files[0];
+    if(!f)return;
+    const rd=new FileReader();
+    rd.onload=()=>{
+      try{
+        const data=JSON.parse(rd.result);
+        const arr=Array.isArray(data)?data:(data&&Array.isArray(data.records)?data.records:null);
+        if(!arr)throw new Error('bad');
+        let added=0;
+        arr.forEach(o=>{
+          const r=normRec(o);
+          if(!r)return;
+          const ex=records.find(x=>x.id===r.id);
+          if(ex)Object.assign(ex,r);else{records.push(r);added++;}
+        });
+        save();renderAll();
+        toast('导入完成：新增 '+added+' 条');
+      }catch(err){toast('导入失败：文件格式不正确',true);}
+      e.target.value='';
+    };
+    rd.readAsText(f,'utf-8');
+  });
+
+  /* 表单提交 */
+  document.getElementById('fForm').addEventListener('submit',e=>{
+    e.preventDefault();
+    const date=document.getElementById('f-date').value;
+    const distance=+document.getElementById('f-dist').value;
+    const min=+document.getElementById('f-min').value;
+    const sec=+document.getElementById('f-sec').value;
+    const durationSec=min*60+sec;
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(date)){toast('请选择日期',true);return;}
+    if(!(distance>0)){toast('距离需大于 0',true);return;}
+    if(!(durationSec>0)){toast('时长需大于 0',true);return;}
+    const rec={
+      id:editingId||uid(),date,
+      time:document.getElementById('f-time').value||'',
+      stroke:document.getElementById('f-stroke').value,
+      distance:Math.round(distance),durationSec,
+      calories:+document.getElementById('f-kcal').value||0,
+      avgHr:+document.getElementById('f-avghr').value||null,
+      maxHr:+document.getElementById('f-maxhr').value||null,
+      laps:+document.getElementById('f-laps').value||null,
+      strokes:+document.getElementById('f-strokes').value||null,
+      swolfAvg:+document.getElementById('f-swavg').value||null,
+      swolfBest:+document.getElementById('f-swbest').value||null,
+      teScore:+document.getElementById('f-te').value||null,
+      aerMin:+document.getElementById('f-aer').value||null,
+      anaerMin:+document.getElementById('f-anaer').value||null,
+      burnMin:+document.getElementById('f-burn').value||null,
+      note:document.getElementById('f-note').value.trim(),
+      demo:false,
+    };
+    if(editingId){
+      const i=records.findIndex(x=>x.id===editingId);
+      if(i>=0){rec.demo=records[i].demo;records[i]=rec;}
+    }else records.push(rec);
+    save();closeModal();renderAll();
+    toast(editingId?'已更新记录':'已添加记录');
+  });
+
+  /* 列表排序与操作 */
+  document.getElementById('thead').addEventListener('click',e=>{
+    const th=e.target.closest('th[data-key]');
+    if(!th)return;
+    const k=th.dataset.key;
+    if(sortKey===k)sortDir*=-1;
+    else{sortKey=k;sortDir=k==='date'?-1:1;}
+    renderTable();
+  });
+  document.getElementById('tbody').addEventListener('click',e=>{
+    const b=e.target.closest('button[data-act]');
+    if(!b)return;
+    const r=records.find(x=>x.id===b.dataset.id);
+    if(!r)return;
+    if(b.dataset.act==='share')showPoster(r);
+    else if(b.dataset.act==='cmp'){
+      if(!cmpA||cmpA.id===r.id){cmpA=r;toast('已选 '+dateCN(r.date)+' 为基准，再点另一行的 ⚖️ 完成对比');}
+      else{showCompare(cmpA,r);cmpA=null;}
+    }
+    else if(b.dataset.act==='edit')openModal(r);
+    else if(confirm('确定删除 '+dateCN(r.date)+' '+r.distance+'米 这条记录吗？')){
+      records=records.filter(x=>x.id!==r.id);
+      save();renderAll();toast('已删除');
+    }
+  });
+
+  /* 悬浮提示 */
+  const tip=document.getElementById('tooltip');
+  document.addEventListener('mousemove',e=>{
+    const t=e.target.closest?e.target.closest('[data-tip]'):null;
+    if(t){
+      tip.textContent=t.getAttribute('data-tip');
+      tip.style.display='block';
+      const tw=tip.offsetWidth;
+      tip.style.left=Math.min(e.clientX+12,window.innerWidth-tw-10)+'px';
+      tip.style.top=(e.clientY+16)+'px';
+    }else tip.style.display='none';
+  });
+
+  renderAll();
+
+  /* 备份提醒：超过 14 天未导出则提示 */
+  const lastExp=+localStorage.getItem('swim-last-export')||0;
+  if(records.length&&(!lastExp||Date.now()-lastExp>14*864e5)){
+    setTimeout(()=>toast('⏰ 距上次备份数据已超过 14 天，建议点「导出数据」备份一下'),1500);
+  }
+});
+</script>
+</body>
+</html>
