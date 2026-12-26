@@ -37,6 +37,14 @@ header .sub{font-size:12px;opacity:.85;margin-top:2px}
 .btn:hover{background:rgba(255,255,255,.28)}
 .btn.primary{background:#fff;color:var(--primary-dark);border-color:#fff;font-weight:600}
 .btn.primary:hover{background:#e8f7fb}
+html{scroll-behavior:smooth}
+.tabbar{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--line);box-shadow:0 2px 10px rgba(9,60,90,.07)}
+.tabbar .wrap{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+.tabbar .wrap::-webkit-scrollbar{display:none}
+.tab{flex:0 0 auto;padding:10px 15px;font-size:13px;color:var(--muted);text-decoration:none;white-space:nowrap;border-bottom:2px solid transparent;transition:.15s}
+.tab:hover{color:var(--primary-dark)}
+.tab.on{color:var(--primary-dark);font-weight:700;border-bottom-color:var(--primary);background:var(--row-hover)}
+#summaryCards,#sec-pb,#sec-charts,#sec-insights,#sec-table{scroll-margin-top:60px}
 main{padding:16px 0 20px}
 .banner{background:var(--banner-bg);border:1px solid var(--banner-bd);color:var(--banner-tx);border-radius:12px;padding:10px 14px;font-size:13px;margin-bottom:14px}
 .banner b{color:var(--banner-tx)}
@@ -168,13 +176,23 @@ footer{padding:0 0 30px;text-align:center;color:var(--muted);font-size:12px}
   </div>
 </header>
 
+<nav class="tabbar" id="tabbar">
+  <div class="wrap">
+    <a class="tab on" href="#summaryCards">📊 总览</a>
+    <a class="tab" href="#sec-pb">🏆 纪录目标</a>
+    <a class="tab" href="#sec-charts">📈 图表</a>
+    <a class="tab" href="#sec-insights">🧠 分析</a>
+    <a class="tab" href="#sec-table">📋 记录</a>
+  </div>
+</nav>
+
 <main>
   <div class="wrap">
     <div class="banner" id="banner" style="display:none"></div>
 
     <section class="cards" id="summaryCards"></section>
 
-    <section class="pb-grid">
+    <section class="pb-grid" id="sec-pb">
       <div class="card" style="margin-bottom:0"><h3>🏆 个人纪录 PB</h3><div id="pbList"></div></div>
       <div class="card" style="margin-bottom:0"><h3>🎯 本周目标</h3>
         <div class="ring-wrap">
@@ -185,7 +203,7 @@ footer{padding:0 0 30px;text-align:center;color:var(--muted);font-size:12px}
       <div class="card" style="margin-bottom:0"><h3>📅 周/月小结</h3><div id="weekCard"></div></div>
     </section>
 
-    <section class="charts">
+    <section class="charts" id="sec-charts">
       <div class="card" style="grid-column:1/-1"><h3>📈 每次距离与配速趋势</h3><div id="chartPace"></div></div>
       <div class="card" style="grid-column:1/-1"><h3>🗓 打卡热力图（近一年，颜色越深游得越远）</h3><div id="chartHeat"></div></div>
       <div class="card"><h3>🏔 累计里程</h3><div id="chartCum"></div></div>
@@ -196,12 +214,12 @@ footer{padding:0 0 30px;text-align:center;color:var(--muted);font-size:12px}
       <div class="card"><h3>🏊 泳姿占比</h3><div id="chartStroke"></div></div>
     </section>
 
-    <section class="card insights">
+    <section class="card insights" id="sec-insights">
       <h3>🧠 智能分析</h3>
       <ul id="insightList"></ul>
     </section>
 
-    <section class="card">
+    <section class="card" id="sec-table">
       <h3>📋 记录列表（点击表头排序）</h3>
       <div class="tblwrap">
         <table>
@@ -1533,6 +1551,27 @@ document.addEventListener('DOMContentLoaded',function(){
       tip.style.top=(e.clientY+16)+'px';
     }else tip.style.display='none';
   });
+
+  /* 顶部标签导航：点击跳转 + 滚动高亮 */
+  const secIds=['summaryCards','sec-pb','sec-charts','sec-insights','sec-table'];
+  const tabEls=[...document.querySelectorAll('#tabbar .tab')];
+  let spyLock=0;
+  const spy=()=>{
+    if(Date.now()<spyLock)return;
+    let cur=0;
+    secIds.forEach((id,i)=>{
+      const el=document.getElementById(id);
+      if(el&&el.getBoundingClientRect().top<=75)cur=i;
+    });
+    tabEls.forEach((t,i)=>t.classList.toggle('on',i===cur));
+  };
+  tabEls.forEach(t=>t.addEventListener('click',()=>{
+    spyLock=Date.now()+800;
+    tabEls.forEach(x=>x.classList.remove('on'));
+    t.classList.add('on');
+  }));
+  document.addEventListener('scroll',()=>requestAnimationFrame(spy),{passive:true});
+  spy();
 
   renderAll();
 
