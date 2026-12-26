@@ -1440,18 +1440,34 @@ function computeBadges(){
   const paces=records.map(paceOf).filter(v=>v>0);
   const minPace=paces.length?Math.min(...paces):null;
   const maxDist=records.reduce((a,r)=>Math.max(a,r.distance),0);
+  const maxDur=records.reduce((a,r)=>Math.max(a,r.durationSec),0);
+  const maxKcal=records.reduce((a,r)=>Math.max(a,r.calories||0),0);
+  const strokeKinds=new Set(records.map(r=>r.stroke)).size;
+  const wkCount={};
+  records.forEach(r=>{const k=wstart(r.date);wkCount[k]=(wkCount[k]||0)+1;});
+  const maxWeek=Math.max(0,...Object.values(wkCount));
   const days=[...new Set(records.map(r=>r.date))].sort();
   let maxS=0,cur=0,prev=null;
   days.forEach(d=>{if(prev&&(new Date(d)-new Date(prev))/864e5===1)cur++;else cur=1;maxS=Math.max(maxS,cur);prev=d;});
   return [
     ['🌊','启程','完成第 1 场记录',n>=1,null],
-    ['🎯','万米俱乐部','累计游满 10 千米',dist>=10000,[dist,10000]],
-    ['⚡','效率精英','最佳单趟 SWOLF ≤ 45',minBest!=null&&minBest<=45,null],
-    ['💓','从容之心','单场平均心率 ≤ 125',minHr!=null&&minHr<=125,null],
-    ['🏃','破壁之战','单场配速进入 2\'20"',minPace!=null&&minPace<=140,null],
+    ['📅','十场纪念','完成 10 场训练',n>=10,[n,10,' 场']],
+    ['🎯','万米俱乐部','累计游满 10 千米',dist>=10000,[dist,10000,' 米']],
+    ['🏔','25千米里程碑','累计游满 25 千米',dist>=25000,[dist,25000,' 米']],
+    ['🌍','五十千米远征','累计游满 50 千米',dist>=50000,[dist,50000,' 米']],
+    ['💯','百公里传奇','累计游满 100 千米',dist>=100000,[dist,100000,' 米']],
+    ['🐟','1500米挑战','单次游满 1500 米',maxDist>=1500,[maxDist,1500,' 米']],
+    ['⏰','一小时俱乐部','单次游泳满 60 分钟',maxDur>=3600,[Math.round(maxDur/60),60,' 分钟']],
+    ['🔁','一周四练','单周游泳 ≥ 4 次',maxWeek>=4,[maxWeek,4,' 次']],
     ['🔥','三连击','连续 3 天游泳',maxS>=3,null],
-    ['🐟','1500米挑战','单次游满 1500 米',maxDist>=1500,[maxDist,1500]],
-    ['🏔','25千米里程碑','累计游满 25 千米',dist>=25000,[dist,25000]],
+    ['🐬','泳姿全能','解锁 3 种及以上泳姿',strokeKinds>=3,[strokeKinds,3,' 种']],
+    ['💪','千斤消耗','单场消耗 ≥ 450 千卡',maxKcal>=450,[maxKcal,450,' 千卡']],
+    ['⚡','效率精英','最佳单趟 SWOLF ≤ 45',minBest!=null&&minBest<=45,null],
+    ['🎖','SWOLF大师','平均 SWOLF ≤ 55',(()=>{const s=records.map(r=>r.swolfAvg).filter(v=>v);return s.length>0&&Math.min(...s)<=55;})(),null],
+    ['💓','从容之心','单场平均心率 ≤ 125',minHr!=null&&minHr<=125,null],
+    ['🧘','恢复大师','单场平均心率 ≤ 120',minHr!=null&&minHr<=120,[minHr||0,120,' bpm']],
+    ['🏃','破壁之战','单场配速进入 2\'20"',minPace!=null&&minPace<=140,null],
+    ['🚀','破壁冲刺','单场配速进入 2\'15"',minPace!=null&&minPace<=135,[Math.round(minPace||0),135,' 秒']],
   ];
 }
 function renderBadgeWall(){
@@ -1462,7 +1478,7 @@ function renderBadgeWall(){
     let tail=b[3]?'<div class="ds" style="color:#1fa35c;font-weight:700">已解锁 ✓</div>':'';
     if(!b[3]&&b[4]){
       const pct=Math.min(100,b[4][0]/b[4][1]*100).toFixed(0);
-      tail='<div class="pg"><i style="width:'+pct+'%"></i></div><div class="ds">'+fmtNum(Math.round(b[4][0]))+' / '+fmtNum(b[4][1])+' 米</div>';
+      tail='<div class="pg"><i style="width:'+pct+'%"></i></div><div class="ds">'+fmtNum(Math.round(b[4][0]))+' / '+fmtNum(b[4][1])+(b[4][2]||' 米')+'</div>';
     }
     return '<div class="bw'+(b[3]?'':' off')+'"><div class="ic">'+b[0]+'</div><div class="nm">'+b[1]+'</div><div class="ds">'+b[2]+'</div>'+tail+'</div>';
   }).join('');
@@ -1610,7 +1626,7 @@ function buildReport(){
     let tail=b[3]?'<div class="ds" style="color:#ffd982">已解锁 ✓</div>':'';
     if(!b[3]&&b[4]){
       const pct=Math.min(100,b[4][0]/b[4][1]*100).toFixed(0);
-      tail='<div class="pg"><i style="width:'+pct+'%"></i></div><div class="ds">'+fmtNum(Math.round(b[4][0]))+' / '+fmtNum(b[4][1])+' 米</div>';
+      tail='<div class="pg"><i style="width:'+pct+'%"></i></div><div class="ds">'+fmtNum(Math.round(b[4][0]))+' / '+fmtNum(b[4][1])+(b[4][2]||' 米')+'</div>';
     }
     return '<div class="r-badge'+(b[3]?'':' off')+'"><div class="ic">'+b[0]+'</div><div class="nm">'+b[1]+'</div><div class="ds">'+b[2]+'</div>'+tail+'</div>';
   }).join('');
