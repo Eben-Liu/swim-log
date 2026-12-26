@@ -80,14 +80,17 @@ main{padding:16px 0 20px}
 .card:hover{transform:translateY(-2px);box-shadow:0 4px 12px rgba(16,60,72,.08),0 16px 32px -20px rgba(9,60,90,.32)}
 .card h3{margin:0 0 10px;font-size:15px;color:var(--head);padding-left:11px;position:relative}
 .card h3::before{content:"";position:absolute;left:0;top:2px;bottom:2px;width:4px;border-radius:2px;background:linear-gradient(180deg,var(--primary),#6fcfe3)}
-.filterbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;background:var(--card);background:color-mix(in srgb,var(--card) 88%,transparent);border:1px solid rgba(255,255,255,.75);border-radius:16px;padding:10px 14px;margin-bottom:14px;box-shadow:0 1px 4px rgba(16,60,72,.06),0 10px 24px -18px rgba(9,60,90,.28);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
-.filterbar .fg{font-size:12px;color:var(--muted)}
+.filterbar{display:flex;flex-direction:column;gap:8px;background:var(--card);background:color-mix(in srgb,var(--card) 88%,transparent);border:1px solid rgba(255,255,255,.75);border-radius:16px;padding:10px 12px;margin-bottom:14px;box-shadow:0 1px 4px rgba(16,60,72,.06),0 10px 24px -18px rgba(9,60,90,.28);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.f-group{display:flex;align-items:center;gap:6px;overflow-x:auto;scrollbar-width:none;min-width:0}
+.f-group::-webkit-scrollbar{display:none}
+.filterbar .fg{flex:0 0 auto;font-size:12px;color:var(--muted);white-space:nowrap}
 .fdates{display:inline-flex;align-items:center;gap:4px}
 .fdates input{border:1px solid var(--input-bd);border-radius:8px;padding:4px 6px;font-size:12px;color:var(--ink);background:var(--input-bg)}
-.fchip{border:1px solid var(--input-bd);background:var(--input-bg);color:var(--btn2-tx);border-radius:16px;padding:5px 13px;font-size:12px;cursor:pointer;transition:.15s}
+.fchip{flex:0 0 auto;border:1px solid var(--input-bd);background:var(--input-bg);color:var(--btn2-tx);border-radius:18px;padding:6px 14px;font-size:12px;cursor:pointer;transition:.15s}
 .fchip:hover{border-color:var(--primary)}
 .fchip.on{background:var(--primary);border-color:var(--primary);color:#fff;font-weight:600}
-.f-count{font-size:12px;font-weight:700;color:var(--primary-dark);margin-left:auto}
+.f-count{flex:0 0 auto;font-size:12px;font-weight:700;color:var(--primary-dark);margin-left:auto}
+#fReset{flex:0 0 auto;margin-left:8px;padding:6px 14px;font-size:12px}
 .badge-strip{display:flex;gap:6px;margin-top:12px;flex-wrap:wrap;align-items:center}
 .badge-strip span{font-size:19px;opacity:.32;filter:grayscale(1);border:1px solid var(--line);border-radius:8px;padding:2px 7px;cursor:default}
 .badge-strip span.on{opacity:1;filter:none;border-color:#ffd982;background:rgba(255,217,130,.16)}
@@ -240,23 +243,27 @@ footer{padding:0 0 30px;text-align:center;color:var(--muted);font-size:12px}
 <main>
   <div class="wrap">
     <section class="filterbar" id="filterbar">
-      <span class="fg">⏱ 时间</span>
-      <button type="button" class="fchip on" data-ft="all">全部</button>
-      <button type="button" class="fchip" data-ft="month">本月</button>
-      <button type="button" class="fchip" data-ft="3m">近3个月</button>
-      <button type="button" class="fchip" data-ft="year">今年</button>
-      <button type="button" class="fchip" data-ft="custom">自定义</button>
-      <span class="fdates" id="fDates" style="display:none">
-        <input type="date" id="fFrom"> <span class="fg">~</span> <input type="date" id="fTo">
-      </span>
-      <span class="fg" style="margin-left:12px">🏊 泳姿</span>
-      <button type="button" class="fchip on" data-fs="all">全部</button>
-      <button type="button" class="fchip" data-fs="自由泳">自由泳</button>
-      <button type="button" class="fchip" data-fs="蛙泳">蛙泳</button>
-      <button type="button" class="fchip" data-fs="蛙自交替">蛙自交替</button>
-      <button type="button" class="fchip" data-fs="混合泳">混合泳</button>
-      <span class="f-count" id="fCount"></span>
-      <button type="button" class="btn2" id="fReset" style="padding:5px 12px;font-size:12px;margin-left:8px">重置</button>
+      <div class="f-group">
+        <span class="fg">⏱ 时间</span>
+        <button type="button" class="fchip on" data-ft="all">全部</button>
+        <button type="button" class="fchip" data-ft="month">本月</button>
+        <button type="button" class="fchip" data-ft="3m">近3个月</button>
+        <button type="button" class="fchip" data-ft="year">今年</button>
+        <button type="button" class="fchip" data-ft="custom">自定义</button>
+        <span class="fdates" id="fDates" style="display:none">
+          <input type="date" id="fFrom"> <span class="fg">~</span> <input type="date" id="fTo">
+        </span>
+      </div>
+      <div class="f-group">
+        <span class="fg">🏊 泳姿</span>
+        <button type="button" class="fchip on" data-fs="all">全部</button>
+        <button type="button" class="fchip" data-fs="自由泳">自由泳</button>
+        <button type="button" class="fchip" data-fs="蛙泳">蛙泳</button>
+        <button type="button" class="fchip" data-fs="蛙自交替">蛙自交替</button>
+        <button type="button" class="fchip" data-fs="混合泳">混合泳</button>
+        <span class="f-count" id="fCount"></span>
+        <button type="button" class="btn2" id="fReset">重置</button>
+      </div>
     </section>
 
     <div class="pane active" data-pane="summary" id="pane-summary">
