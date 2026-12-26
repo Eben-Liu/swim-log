@@ -399,6 +399,10 @@ footer{padding:0 0 30px;text-align:center;color:var(--muted);font-size:12px}
 </div>
 
 <input type="file" id="fileInput" accept=".json,application/json" hidden>
+<div id="updateBar" style="display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:72px;z-index:70;background:#0b6aa8;color:#fff;border-radius:22px;padding:9px 16px;font-size:13px;gap:12px;align-items:center;box-shadow:0 4px 16px rgba(0,0,0,.3)">
+  🔄 发现新版本
+  <button id="btnUpdateGo" type="button" style="border:none;background:#fff;color:#0b6aa8;border-radius:14px;padding:4px 14px;font-size:12px;font-weight:700;cursor:pointer">立即更新</button>
+</div>
 <div id="tooltip"></div>
 <div id="toast"></div>
 
@@ -1820,9 +1824,31 @@ document.addEventListener('DOMContentLoaded',function(){
     }
   });
 
-  /* PWA：线上环境注册 Service Worker（离线可用） */
+  /* PWA：线上环境注册 Service Worker（离线可用 + 新版本自动提醒） */
   if('serviceWorker' in navigator&&location.protocol==='https:'){
-    navigator.serviceWorker.register('sw.js').catch(()=>{});
+    let swReg=null;
+    const checkUpdate=()=>{if(swReg)swReg.update().catch(()=>{});};
+    navigator.serviceWorker.register('sw.js').then(reg=>{
+      swReg=reg;
+      reg.addEventListener('updatefound',()=>{
+        const nw=reg.installing;
+        if(!nw)return;
+        nw.addEventListener('statechange',()=>{
+          if(nw.state==='installed'&&navigator.serviceWorker.controller){
+            const b=document.getElementById('updateBar');
+            if(b)b.style.display='flex';
+          }
+        });
+      });
+    }).catch(()=>{});
+    let swRefreshing=false;
+    navigator.serviceWorker.addEventListener('controllerchange',()=>{
+      if(swRefreshing)return;
+      swRefreshing=true;
+      if(window.__swUpdatePending)location.reload();
+    });
+    document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate();});
+    setInterval(checkUpdate,3600000);
   }
 
   document.getElementById('btnExport').addEventListener('click',()=>{
@@ -1953,6 +1979,12 @@ document.addEventListener('DOMContentLoaded',function(){
   document.getElementById('btnRefresh').addEventListener('click',function(){
     this.classList.add('spinning');
     setTimeout(()=>location.reload(),350);
+  });
+
+  /* 新版本更新条 */
+  document.getElementById('btnUpdateGo').addEventListener('click',()=>{
+    window.__swUpdatePending=true;
+    location.reload();
   });
 
   renderAll();
