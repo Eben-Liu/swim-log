@@ -200,6 +200,17 @@ td .sub{font-size:11px;color:var(--muted);white-space:normal;max-width:230px}
 .cmp-table{width:100%;border-collapse:collapse;font-size:13px;min-width:0}
 .cmp-table th,.cmp-table td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
 .cmp-table th{color:var(--muted);font-weight:600}
+.badge-wall{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+@media (max-width:640px){.badge-wall{grid-template-columns:repeat(2,1fr)}}
+.bw{background:var(--row-hover);border:1px solid var(--line);border-radius:14px;padding:12px 8px;text-align:center;transition:transform .18s}
+.bw:hover{transform:translateY(-2px)}
+.bw.off{opacity:.45}
+.bw .ic{font-size:30px}
+.bw .nm{font-size:14px;font-weight:700;margin:4px 0 2px;color:var(--primary-dark)}
+.bw .ds{font-size:11px;color:var(--muted)}
+.bw .pg{height:5px;background:var(--ch-grid);border-radius:3px;margin:6px 10px 3px;overflow:hidden}
+.bw .pg i{display:block;height:100%;background:linear-gradient(90deg,var(--primary),#6fcfe3)}
+.bw-stats{float:right;font-size:12px;color:var(--muted);font-weight:400}
 .cmp-table td.num{text-align:right}
 .scmp th,.scmp td{white-space:normal;text-align:center;padding:7px 5px;font-size:12.5px}
 .scmp .sub7{font-size:10px;color:var(--muted);font-weight:400;margin-top:1px}
@@ -235,6 +246,7 @@ footer{padding:0 0 30px;text-align:center;color:var(--muted);font-size:12px}
     <button class="tab" data-pane="charts" type="button">📈 图表</button>
     <button class="tab" data-pane="insights" type="button">🧠 分析</button>
     <button class="tab" data-pane="table" type="button">📋 记录</button>
+    <button class="tab" data-pane="badges" type="button">🏅 徽章</button>
     <button class="tab" data-pane="all" type="button">📄 全部</button>
   </div>
   <button class="refresh-btn" id="btnRefresh" title="刷新页面" type="button">⟳</button>
@@ -277,7 +289,7 @@ footer{padding:0 0 30px;text-align:center;color:var(--muted);font-size:12px}
     <section class="cards" id="summaryCards"></section>
 
     <section class="pb-grid" id="sec-pb">
-      <div class="card" style="margin-bottom:0"><h3>🏆 个人纪录 PB</h3><div id="pbList"></div><div class="badge-strip" id="badgeStrip"></div></div>
+      <div class="card" style="margin-bottom:0"><h3>🏆 个人纪录 PB</h3><div id="pbList"></div></div>
       <div class="card" style="margin-bottom:0"><h3>🎯 本周目标</h3>
         <div class="ring-wrap">
           <div id="goalRing"></div>
@@ -333,6 +345,12 @@ footer{padding:0 0 30px;text-align:center;color:var(--muted);font-size:12px}
           <tbody id="tbody"></tbody>
         </table>
       </div>
+    </section>
+    </div>
+    <div class="pane" data-pane="badges" id="pane-badges">
+    <section class="card">
+      <h3>🏅 徽章墙<span class="bw-stats" id="badgeStats"></span></h3>
+      <div class="badge-wall" id="badgeWall"></div>
     </section>
     </div>
   </div>
@@ -1436,11 +1454,18 @@ function computeBadges(){
     ['🏔','25千米里程碑','累计游满 25 千米',dist>=25000,[dist,25000]],
   ];
 }
-function renderBadgeStrip(){
-  const el=document.getElementById('badgeStrip');
+function renderBadgeWall(){
   const bs=computeBadges();
-  el.innerHTML=bs.map(b=>'<span class="'+(b[3]?'on':'')+'" title="'+esc(b[1]+' · '+b[2]+(b[3]?'（已解锁）':'（未解锁）'))+'">'+b[0]+'</span>').join('')+
-    '<span style="font-size:12px;color:var(--muted);border:none">'+bs.filter(b=>b[3]).length+'/'+bs.length+'</span>';
+  const done=bs.filter(b=>b[3]).length;
+  document.getElementById('badgeStats').textContent='已解锁 '+done+' / '+bs.length;
+  document.getElementById('badgeWall').innerHTML=bs.map(b=>{
+    let tail=b[3]?'<div class="ds" style="color:#1fa35c;font-weight:700">已解锁 ✓</div>':'';
+    if(!b[3]&&b[4]){
+      const pct=Math.min(100,b[4][0]/b[4][1]*100).toFixed(0);
+      tail='<div class="pg"><i style="width:'+pct+'%"></i></div><div class="ds">'+fmtNum(Math.round(b[4][0]))+' / '+fmtNum(b[4][1])+' 米</div>';
+    }
+    return '<div class="bw'+(b[3]?'':' off')+'"><div class="ic">'+b[0]+'</div><div class="nm">'+b[1]+'</div><div class="ds">'+b[2]+'</div>'+tail+'</div>';
+  }).join('');
 }
 
 function renderRadar(){
@@ -1683,7 +1708,7 @@ function switchPane(name){
 }
 
 function renderAll(){
-  updateFilterInfo();renderAdvice();renderBanner();renderSummary();renderPB();renderBadgeStrip();renderGoal();renderWeekly();renderHeatmap();renderCharts();renderRadar();renderJourney();renderInsights();renderTable();
+  updateFilterInfo();renderAdvice();renderBanner();renderSummary();renderPB();renderBadgeWall();renderGoal();renderWeekly();renderHeatmap();renderCharts();renderRadar();renderJourney();renderInsights();renderTable();
 }
 
 function toast(msg,err){
