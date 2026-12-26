@@ -161,6 +161,8 @@ td .sub{font-size:11px;color:var(--muted);white-space:normal;max-width:230px}
 .cmp-table th,.cmp-table td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
 .cmp-table th{color:var(--muted);font-weight:600}
 .cmp-table td.num{text-align:right}
+.scmp th,.scmp td{white-space:normal;text-align:center;padding:7px 5px;font-size:12.5px}
+.scmp .sub7{font-size:10px;color:var(--muted);font-weight:400;margin-top:1px}
 #tooltip{position:fixed;display:none;background:#123540;color:#fff;padding:6px 10px;border-radius:8px;font-size:12px;pointer-events:none;z-index:99;max-width:280px;box-shadow:0 4px 14px rgba(0,0,0,.25)}
 #toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%) translateY(16px);opacity:0;transition:.25s;background:#123540;color:#fff;padding:9px 18px;border-radius:20px;font-size:13px;z-index:99;pointer-events:none}
 #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
@@ -906,9 +908,10 @@ function renderStrokeCompare(){
     return {stroke:k,n:arr.length,pace:dur/(d/100),minSw:sws.length?Math.min(...sws):null,best:bs.length?Math.min(...bs):null};
   }).sort((a,b)=>b.n-a.n);
   const rows=parts.map(p=>
-    '<tr><td>'+p.stroke+'</td><td class="num">'+p.n+' 场 · '+fmtNum(p.dist)+' 米</td>'+
-    '<td class="num">'+fmtPace(p.pace)+'</td><td class="num">'+(p.minSw!=null?p.minSw:'—')+'</td>'+
-    '<td class="num">'+(p.best!=null?p.best:'—')+'</td></tr>').join('');
+    '<tr><td>'+p.stroke+'<div class="sub7">'+fmtNum(p.dist)+' 米</div></td>'+
+    '<td>'+p.n+' 场</td>'+
+    '<td>'+fmtPace(p.pace)+'</td><td>'+(p.minSw!=null?p.minSw:'—')+'</td>'+
+    '<td>'+(p.best!=null?p.best:'—')+'</td></tr>').join('');
   const single=parts.filter(p=>p.n>=2&&p.stroke!=='蛙自交替'&&p.stroke!=='混合泳').sort((a,b)=>a.pace-b.pace);
   let take='添加更多单一泳姿的场次后，这里会给出专项结论。';
   if(single.length>=2){
@@ -918,8 +921,8 @@ function renderStrokeCompare(){
       ?'你的纯蛙巡航（'+fmtPace(f.pace)+'）甚至快过'+sec.stroke+'（'+fmtPace(sec.pace)+'，快 '+dp+' 秒/100米）——蛙泳是你的隐藏王牌！'
       :'当前最快泳姿：<b>'+f.stroke+'</b>（'+fmtPace(f.pace)+'/100米），比'+sec.stroke+'快 '+dp+' 秒。';
   }
-  el.innerHTML='<div class="tblwrap"><table class="cmp-table"><thead><tr><th>泳姿</th><th style="text-align:right">场次 / 总距离</th><th style="text-align:right">平均配速</th><th style="text-align:right">最低平均SWOLF</th><th style="text-align:right">最佳单趟</th></tr></thead><tbody>'+
-    rows+'</tbody></table></div>'+
+  el.innerHTML='<table class="cmp-table scmp"><thead><tr><th>泳姿</th><th>场次</th><th>平均配速</th><th>平均SWOLF</th><th>最佳单趟</th></tr></thead><tbody>'+
+    rows+'</tbody></table>'+
     '<div style="font-size:13px;color:var(--head);margin-top:8px">💡 '+take+'</div>';
 }
 
