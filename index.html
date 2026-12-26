@@ -905,7 +905,7 @@ function renderStrokeCompare(){
     const dur=arr.reduce((a,r)=>a+r.durationSec,0);
     const sws=arr.filter(r=>r.swolfAvg).map(r=>r.swolfAvg);
     const bs=arr.filter(r=>r.swolfBest).map(r=>r.swolfBest);
-    return {stroke:k,n:arr.length,pace:dur/(d/100),minSw:sws.length?Math.min(...sws):null,best:bs.length?Math.min(...bs):null};
+    return {stroke:k,n:arr.length,dist:d,pace:dur/(d/100),minSw:sws.length?Math.min(...sws):null,best:bs.length?Math.min(...bs):null};
   }).sort((a,b)=>b.n-a.n);
   const rows=parts.map(p=>
     '<tr><td>'+p.stroke+'<div class="sub7">'+fmtNum(p.dist)+' 米</div></td>'+
