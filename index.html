@@ -47,10 +47,22 @@ header .wrap{position:relative;z-index:1;display:flex;align-items:center;justify
 header h1{margin:0;font-size:21px;font-weight:700;letter-spacing:.5px}
 header .sub{font-size:12px;opacity:.85;margin-top:2px}
 .actions{display:flex;gap:8px;flex-wrap:wrap}
-.btn{border:1px solid rgba(255,255,255,.55);background:rgba(255,255,255,.14);color:#fff;border-radius:9px;padding:7px 13px;font-size:13px;cursor:pointer;transition:.15s}
+.btn{border:1px solid rgba(255,255,255,.55);background:rgba(255,255,255,.14);color:#fff;border-radius:9px;padding:7px 13px;font-size:13px;cursor:pointer;transition:.15s;font-family:inherit}
 .btn:hover{background:rgba(255,255,255,.28)}
 .btn.primary{background:#fff;color:var(--primary-dark);border-color:#fff;font-weight:600}
 .btn.primary:hover{background:#e8f7fb}
+.menu-wrap{position:relative}
+#btnMore{font-size:16px;letter-spacing:2px;padding:7px 11px;font-weight:700}
+.menu-pop{display:none;position:absolute;right:0;top:calc(100% + 8px);min-width:160px;background:#fff;color:var(--ink);border-radius:12px;box-shadow:0 10px 30px rgba(4,40,60,.25);padding:6px;z-index:40}
+.menu-pop.open{display:flex;flex-direction:column}
+.menu-pop button{border:none;background:none;color:var(--ink);text-align:left;padding:10px 14px;font-size:13px;border-radius:8px;cursor:pointer;font-family:inherit}
+.menu-pop button:hover{background:var(--row-hover)}
+@media (min-width:768px){
+  #btnMore{display:none}
+  .menu-pop{display:flex;flex-direction:row;position:static;background:none;box-shadow:none;padding:0;gap:8px;min-width:0}
+  .menu-pop button{border:1px solid rgba(255,255,255,.55);background:rgba(255,255,255,.14);color:#fff;border-radius:9px;padding:7px 13px;font-size:13px}
+  .menu-pop button:hover{background:rgba(255,255,255,.28)}
+}
 html{scroll-behavior:smooth}
 .tabbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;background:var(--bg);background:color-mix(in srgb,var(--bg) 80%,transparent);border-bottom:1px solid var(--line);box-shadow:0 2px 12px rgba(9,60,90,.08);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
 .tabbar .wrap{flex:1;min-width:0;display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
@@ -232,10 +244,15 @@ footer{padding:0 0 30px;text-align:center;color:var(--muted);font-size:12px}
     <div class="actions">
       <button class="btn gold" id="btnReport" type="button">🎬 年度报告</button>
       <button class="btn primary" id="btnAdd" type="button">＋ 添加记录</button>
-      <button class="btn" id="btnExport" type="button">导出数据</button>
-      <button class="btn" id="btnCsv" type="button">导出CSV</button>
-      <button class="btn" id="btnImport" type="button">导入数据</button>
-      <button class="btn" id="btnTheme" type="button">🌙 深色</button>
+      <div class="menu-wrap">
+        <button class="btn" id="btnMore" type="button" title="更多功能">⋯</button>
+        <div class="menu-pop" id="menuPop">
+          <button id="btnExport" type="button">📤 导出数据</button>
+          <button id="btnCsv" type="button">📊 导出CSV</button>
+          <button id="btnImport" type="button">📥 导入数据</button>
+          <button id="btnTheme" type="button">🌙 深色</button>
+        </div>
+      </div>
     </div>
   </div>
 </header>
@@ -1813,7 +1830,16 @@ document.addEventListener('DOMContentLoaded',function(){
     toast('已按 '+dateCN(r.date)+' 的记录预填，日期改为今天');
   });
 
-  /* 深色模式 */
+  /* 头部「⋯」更多菜单 */
+  const closeMenu=()=>document.getElementById('menuPop').classList.remove('open');
+  document.getElementById('btnMore').addEventListener('click',e=>{
+    e.stopPropagation();
+    document.getElementById('menuPop').classList.toggle('open');
+  });
+  document.getElementById('menuPop').addEventListener('click',e=>{
+    if(e.target.closest('button'))closeMenu();
+  });
+  document.addEventListener('click',()=>closeMenu());
   const applyTheme=t=>{
     document.documentElement.dataset.theme=t;
     localStorage.setItem('swim-theme',t);
