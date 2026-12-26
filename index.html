@@ -62,6 +62,12 @@ header .sub{font-size:12px;opacity:.85;margin-top:2px}
   .menu-pop{display:flex;flex-direction:row;position:static;background:none;box-shadow:none;padding:0;gap:8px;min-width:0}
   .menu-pop button{border:1px solid rgba(255,255,255,.55);background:rgba(255,255,255,.14);color:#fff;border-radius:9px;padding:7px 13px;font-size:13px}
   .menu-pop button:hover{background:rgba(255,255,255,.28)}
+  .menu-pop .mobile-only{display:none}
+}
+@media (max-width:767px){
+  .desktop-only{display:none}
+  .add-txt{display:none}
+  #btnAdd{padding:7px 13px;font-weight:700}
 }
 html{scroll-behavior:smooth}
 .tabbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;background:var(--bg);background:color-mix(in srgb,var(--bg) 80%,transparent);border-bottom:1px solid var(--line);box-shadow:0 2px 12px rgba(9,60,90,.08);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
@@ -242,11 +248,12 @@ footer{padding:0 0 30px;text-align:center;color:var(--muted);font-size:12px}
       <div class="sub">整理 · 统计 · 分析你的每一次游泳</div>
     </div>
     <div class="actions">
-      <button class="btn gold" id="btnReport" type="button">🎬 年度报告</button>
-      <button class="btn primary" id="btnAdd" type="button">＋ 添加记录</button>
+      <button class="btn gold desktop-only" id="btnReport" type="button">🎬 年度报告</button>
+      <button class="btn primary" id="btnAdd" type="button" title="添加记录">＋<span class="add-txt"> 添加记录</span></button>
       <div class="menu-wrap">
         <button class="btn" id="btnMore" type="button" title="更多功能">⋯</button>
         <div class="menu-pop" id="menuPop">
+          <button class="mobile-only" id="btnReportM" type="button">🎬 年度报告</button>
           <button id="btnExport" type="button">📤 导出数据</button>
           <button id="btnCsv" type="button">📊 导出CSV</button>
           <button id="btnImport" type="button">📥 导入数据</button>
@@ -1875,6 +1882,7 @@ document.addEventListener('DOMContentLoaded',function(){
 
   /* 年度报告 */
   document.getElementById('btnReport').addEventListener('click',openReport);
+  document.getElementById('btnReportM').addEventListener('click',()=>{closeMenu();openReport();});
   document.getElementById('btnReportClose').addEventListener('click',closeReport);
   const rm=document.getElementById('reportMask');
   rm.addEventListener('click',e=>{
