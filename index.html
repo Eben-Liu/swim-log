@@ -59,6 +59,8 @@ main{padding:16px 0 20px}
 .card h3{margin:0 0 10px;font-size:15px;color:var(--head)}
 .filterbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 14px;margin-bottom:14px;box-shadow:0 1px 4px rgba(16,60,72,.08)}
 .filterbar .fg{font-size:12px;color:var(--muted)}
+.fdates{display:inline-flex;align-items:center;gap:4px}
+.fdates input{border:1px solid var(--input-bd);border-radius:8px;padding:4px 6px;font-size:12px;color:var(--ink);background:var(--input-bg)}
 .fchip{border:1px solid var(--input-bd);background:var(--input-bg);color:var(--btn2-tx);border-radius:16px;padding:5px 13px;font-size:12px;cursor:pointer;transition:.15s}
 .fchip:hover{border-color:var(--primary)}
 .fchip.on{background:var(--primary);border-color:var(--primary);color:#fff;font-weight:600}
@@ -200,6 +202,10 @@ footer{padding:0 0 30px;text-align:center;color:var(--muted);font-size:12px}
       <button type="button" class="fchip" data-ft="month">本月</button>
       <button type="button" class="fchip" data-ft="3m">近3个月</button>
       <button type="button" class="fchip" data-ft="year">今年</button>
+      <button type="button" class="fchip" data-ft="custom">自定义</button>
+      <span class="fdates" id="fDates" style="display:none">
+        <input type="date" id="fFrom"> <span class="fg">~</span> <input type="date" id="fTo">
+      </span>
       <span class="fg" style="margin-left:12px">🏊 泳姿</span>
       <button type="button" class="fchip on" data-fs="all">全部</button>
       <button type="button" class="fchip" data-fs="自由泳">自由泳</button>
@@ -207,6 +213,7 @@ footer{padding:0 0 30px;text-align:center;color:var(--muted);font-size:12px}
       <button type="button" class="fchip" data-fs="蛙自交替">蛙自交替</button>
       <button type="button" class="fchip" data-fs="混合泳">混合泳</button>
       <span class="f-count" id="fCount"></span>
+      <button type="button" class="btn2" id="fReset" style="padding:5px 12px;font-size:12px;margin-left:8px">重置</button>
     </section>
 
     <div class="banner" id="banner" style="display:none"></div>
@@ -352,20 +359,43 @@ function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2
 function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
 function paceOf(r){return r.distance>0? r.durationSec/(r.distance/100):0;}
 /* ===== 全局筛选：时间/泳姿，作用于下方所有展示区块 ===== */
-let fTime='all',fStroke='all';
+let fTime='all',fFrom='',fTo='';
+let fStrokes=[]; /* 空=全部，多选拍 */
 function filteredRecords(){
   let rs=records;
-  if(fStroke!=='all')rs=rs.filter(r=>r.stroke===fStroke);
+  if(fStrokes.length)rs=rs.filter(r=>fStrokes.includes(r.stroke));
   if(fTime!=='all'){
     const t=todayStr();
     if(fTime==='month')rs=rs.filter(r=>r.date.slice(0,7)===t.slice(0,7));
     else if(fTime==='3m'){const d=new Date();d.setDate(d.getDate()-90);rs=rs.filter(r=>r.date>=fmtD(d));}
     else if(fTime==='year')rs=rs.filter(r=>r.date.slice(0,4)===String(new Date().getFullYear()));
+    else if(fTime==='custom'){
+      if(fFrom)rs=rs.filter(r=>r.date>=fFrom);
+      if(fTo)rs=rs.filter(r=>r.date<=fTo);
+    }
   }
   return rs;
 }
 function sortedAsc(){return filteredRecords().sort((a,b)=>(a.date+' '+(a.time||'')).localeCompare(b.date+' '+(b.time||'')));}
 function sortedAllAsc(){return [...records].sort((a,b)=>(a.date+' '+(a.time||'')).localeCompare(b.date+' '+(b.time||'')));}
+function syncFilterChips(){
+  document.querySelectorAll('#filterbar .fchip[data-ft]').forEach(b=>b.classList.toggle('on',b.dataset.ft===fTime));
+  document.querySelectorAll('#filterbar .fchip[data-fs]').forEach(b=>{
+    b.classList.toggle('on',b.dataset.fs==='all'?fStrokes.length===0:fStrokes.includes(b.dataset.fs));
+  });
+  document.getElementById('fDates').style.display=fTime==='custom'?'inline-flex':'none';
+}
+function setFTime(t){fTime=t;syncFilterChips();renderAll();}
+function toggleFStroke(s){
+  if(s==='all')fStrokes=[];
+  else fStrokes=fStrokes.includes(s)?fStrokes.filter(x=>x!==s):fStrokes.concat(s);
+  syncFilterChips();renderAll();
+}
+function resetFilter(){
+  fTime='all';fFrom='';fTo='';fStrokes=[];
+  document.getElementById('fFrom').value='';document.getElementById('fTo').value='';
+  syncFilterChips();renderAll();toast('筛选已重置');
+}
 function dateCN(ds){const p=ds.split('-');return (+p[1])+'月'+(+p[2])+'日';}
 function labelMD(ds){const p=ds.split('-');return (+p[1])+'/'+(+p[2]);}
 function wk(ds){return WK[new Date(ds+'T00:00:00').getDay()];}
@@ -1351,7 +1381,7 @@ function renderBanner(){
 function updateFilterInfo(){
   const el=document.getElementById('fCount');
   const n=filteredRecords().length;
-  el.textContent=(fTime!=='all'||fStroke!=='all')?('筛选后 '+n+' 场'):'';
+  el.textContent=(fTime!=='all'||fStrokes.length>0)?('筛选后 '+n+' 场'):'';
 }
 function renderAll(){
   updateFilterInfo();renderBanner();renderSummary();renderPB();renderGoal();renderWeekly();renderHeatmap();renderCharts();renderInsights();renderTable();
@@ -1409,16 +1439,11 @@ document.addEventListener('DOMContentLoaded',function(){
   document.getElementById('poolInput').value=getPool();
 
   /* 全局筛选：时间/泳姿 */
-  document.querySelectorAll('#filterbar .fchip[data-ft]').forEach(b=>b.addEventListener('click',()=>{
-    fTime=b.dataset.ft;
-    document.querySelectorAll('#filterbar .fchip[data-ft]').forEach(x=>x.classList.toggle('on',x===b));
-    renderAll();
-  }));
-  document.querySelectorAll('#filterbar .fchip[data-fs]').forEach(b=>b.addEventListener('click',()=>{
-    fStroke=b.dataset.fs;
-    document.querySelectorAll('#filterbar .fchip[data-fs]').forEach(x=>x.classList.toggle('on',x===b));
-    renderAll();
-  }));
+  document.querySelectorAll('#filterbar .fchip[data-ft]').forEach(b=>b.addEventListener('click',()=>setFTime(b.dataset.ft)));
+  document.querySelectorAll('#filterbar .fchip[data-fs]').forEach(b=>b.addEventListener('click',()=>toggleFStroke(b.dataset.fs)));
+  document.getElementById('fFrom').addEventListener('change',e=>{fFrom=e.target.value;if(fTime!=='custom')fTime='custom';syncFilterChips();renderAll();});
+  document.getElementById('fTo').addEventListener('change',e=>{fTo=e.target.value;if(fTime!=='custom')fTime='custom';syncFilterChips();renderAll();});
+  document.getElementById('fReset').addEventListener('click',resetFilter);
 
   /* 复制上一场：预填表单 */
   document.getElementById('btnCopyLast').addEventListener('click',()=>{
