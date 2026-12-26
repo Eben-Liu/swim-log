@@ -38,9 +38,9 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 ::-webkit-scrollbar-thumb{background:#bfdce8;border-radius:6px;border:2px solid transparent;background-clip:content-box}
 html[data-theme="dark"] ::-webkit-scrollbar-thumb{background:#2a4c58}
 .wrap{max-width:1080px;margin:0 auto;padding:0 16px}
-header{position:relative;background:linear-gradient(120deg,#12a5c2 0%,var(--primary) 32%,#0a6f86 72%,#075a78 100%);color:#fff;padding:24px 0 30px;overflow:hidden}
-header::before{content:"";position:absolute;inset:0;background:radial-gradient(520px 220px at 12% 130%,rgba(255,255,255,.20),transparent 70%),radial-gradient(460px 200px at 90% -30%,rgba(255,255,255,.16),transparent 70%);animation:hshift 16s ease-in-out infinite alternate;pointer-events:none}
-@keyframes hshift{to{transform:translateX(2.5%)}}
+header{position:relative;background:linear-gradient(120deg,#12a5c2 0%,var(--primary) 32%,#0a6f86 72%,#075a78 100%);color:#fff;padding:24px 0 30px}
+header::before{content:"";position:absolute;inset:0;background:radial-gradient(520px 220px at 12% 130%,rgba(255,255,255,.20),transparent 70%),radial-gradient(460px 200px at 90% -30%,rgba(255,255,255,.16),transparent 70%);background-size:120% 140%;animation:hshift 16s ease-in-out infinite alternate;pointer-events:none}
+@keyframes hshift{to{background-position:-8% -6%,110% 8%}}
 header::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:22px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 40' preserveAspectRatio='none'%3E%3Cpath d='M0 22 C 240 42 480 4 720 20 C 960 36 1200 8 1440 26 L1440 40 L0 40 Z' fill='%23d9eefb'/%3E%3C/svg%3E") no-repeat center/100% 100%;pointer-events:none}
 html[data-theme="dark"] header::after{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 40' preserveAspectRatio='none'%3E%3Cpath d='M0 22 C 240 42 480 4 720 20 C 960 36 1200 8 1440 26 L1440 40 L0 40 Z' fill='%23062033'/%3E%3C/svg%3E")}
 header .wrap{position:relative;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
