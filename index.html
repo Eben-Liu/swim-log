@@ -258,6 +258,7 @@ footer{padding:0 0 30px;text-align:center;color:var(--muted);font-size:12px}
           <button id="btnCsv" type="button">📊 导出CSV</button>
           <button id="btnImport" type="button">📥 导入数据</button>
           <button id="btnTheme" type="button">🌙 深色</button>
+      <button id="btnCloud" type="button">☁️ 云端同步</button>
         </div>
       </div>
     </div>
@@ -452,13 +453,35 @@ footer{padding:0 0 30px;text-align:center;color:var(--muted);font-size:12px}
   🔄 发现新版本
   <button id="btnUpdateGo" type="button" style="border:none;background:#fff;color:#0b6aa8;border-radius:14px;padding:4px 14px;font-size:12px;font-weight:700;cursor:pointer">立即更新</button>
 </div>
+<div id="cloudMask" class="modal-mask">
+  <div class="modal" style="max-width:480px">
+    <button class="modal-close" id="btnCloudClose" type="button">✕</button>
+    <h3>☁️ 云端同步</h3>
+    <div style="font-size:13px;color:var(--head);line-height:1.7">
+      开启后，任意设备录入的记录会自动上传到 GitHub 仓库（Eben-Liu/swim-log → data/records.json），其他设备打开页面会自动拉取合并——手机录、电脑看，实时一致。<br>
+      需一次性配置 GitHub 访问令牌（每台设备各配一次，仅授权 swim-log 仓库读写）。
+    </div>
+    <div class="field" style="margin-top:14px">
+      <label>GitHub 访问令牌（保存在本设备浏览器，不上传）</label>
+      <input type="password" id="cloudToken" placeholder="github_pat_… 或 ghp_…" autocomplete="off">
+    </div>
+    <div style="margin-top:10px;font-size:12px;color:var(--muted);line-height:1.7">
+      获取令牌：GitHub → 头像 → Settings → Developer settings → <b>Fine-grained tokens</b> → Generate new token → Repository access 选 <b>Only select repositories → swim-log</b> → Permissions 里 <b>Contents = Read and write</b> → 生成并复制粘贴到这里。
+    </div>
+    <div style="margin-top:12px;font-size:12px;font-weight:600" id="cloudStatus"></div>
+    <div class="modal-foot">
+      <button type="button" class="btn2" id="btnCloudClear">停用并清除</button>
+      <button type="button" class="btn2 primary" id="btnCloudSave">保存并立即同步</button>
+    </div>
+  </div>
+</div>
 <div id="tooltip"></div>
 <div id="toast"></div>
 
 <script>
 'use strict';
 /* ============ 基础 ============ */
-const APP_VER='2026.12.26-3';
+const APP_VER='2026.12.26-4';
 const STORE_KEY='swim-log-v2';
 const STROKES=['自由泳','蛙泳','蛙自交替','仰泳','蝶泳','混合泳'];
 const PALETTE=['#0e9bb5','#ff8a3d','#4caf7d','#7c6ff0','#e5537e'];
@@ -555,6 +578,7 @@ function normRec(o){
     calories:(+o.calories||0),avgHr:(+o.avgHr||null),maxHr:(+o.maxHr||null),
     laps:(+o.laps||null),strokes:(+o.strokes||null),swolfAvg:(+o.swolfAvg||null),swolfBest:(+o.swolfBest||null),
     teScore:(+o.teScore||null),aerMin:(+o.aerMin||null),anaerMin:(+o.anaerMin||null),burnMin:(+o.burnMin||null),
+    updatedAt:Math.max(0,+o.updatedAt||0),
     note:String(o.note||''),demo:!!o.demo};
 }
 
@@ -1601,6 +1625,68 @@ function renderJourney(){
   el.innerHTML='<svg viewBox="0 0 '+W+' '+H+'" width="100%">'+svg+'</svg><div style="text-align:center;font-size:13px;color:var(--head)">'+remain+'（航线为示意，里程真实累计）</div>';
 }
 
+/* ===== 云端同步（GitHub 仓库文件存储，多设备自动合并） ===== */
+const CLOUD_REPO='Eben-Liu/swim-log', CLOUD_PATH='data/records.json';
+let syncTimer=null, syncing=false;
+function getCloudToken(){return localStorage.getItem('swim-cloud-token')||'';}
+function setCloudStatus(t,err){const el=document.getElementById('cloudStatus');if(el){el.textContent=t;el.style.color=err?'#e8642e':'var(--muted)';}}
+function getDeletedIds(){try{const a=JSON.parse(localStorage.getItem('swim-deleted-ids')||'[]');return Array.isArray(a)?a:[];}catch(e){return [];}}
+function addDeletedIds(ids){const merged=[...new Set(getDeletedIds().concat(ids))].slice(-500);localStorage.setItem('swim-deleted-ids',JSON.stringify(merged));}
+function b64encodeUtf8(s){return btoa(unescape(encodeURIComponent(s)));}
+function b64decodeUtf8(s){return decodeURIComponent(escape(atob((s||'').replace(/\n/g,''))));}
+async function cloudApi(){
+  const tk=getCloudToken();
+  if(!tk)throw new Error('未配置令牌');
+  const res=await fetch('https://api.github.com/repos/'+CLOUD_REPO+'/contents/'+CLOUD_PATH,{headers:{Authorization:'token '+tk,Accept:'application/vnd.github+json'},cache:'no-store'});
+  if(res.status===404)return {sha:null,data:{records:[],deletedIds:[]}};
+  if(!res.ok)throw new Error('HTTP '+res.status);
+  const d=await res.json();
+  let data={records:[],deletedIds:[]};
+  try{data=JSON.parse(b64decodeUtf8(d.content));}catch(e){}
+  return {sha:d.sha,data:(data&&typeof data==='object')?data:{records:[],deletedIds:[]}};
+}
+async function cloudPull(){
+  const c=await cloudApi();
+  return c.data;
+}
+async function cloudPush(){
+  const c=await cloudApi();
+  const body=JSON.stringify({records:records,deletedIds:getDeletedIds()},null,2);
+  const put=await fetch('https://api.github.com/repos/'+CLOUD_REPO+'/contents/'+CLOUD_PATH,{method:'PUT',headers:{Authorization:'token '+getCloudToken(),Accept:'application/vnd.github+json','Content-Type':'application/json'},body:JSON.stringify({message:'swim-log sync '+new Date().toLocaleString('zh-CN',{hour12:false}),content:b64encodeUtf8(body),sha:c.sha})});
+  if(!put.ok)throw new Error('HTTP '+put.status);
+}
+function mergeCloud(remote){
+  const del=new Set(getDeletedIds());
+  (remote.deletedIds||[]).forEach(id=>del.add(id));
+  const byId={};records.forEach(r=>{byId[r.id]=r;});
+  (remote.records||[]).forEach(rr=>{
+    const n=normRec(rr);
+    if(!n||del.has(n.id))return;
+    const ex=byId[n.id];
+    if(!ex){records.push(n);byId[n.id]=n;}
+    else if((n.updatedAt||0)>(ex.updatedAt||0)){Object.assign(ex,n);}
+  });
+  records=records.filter(r=>!del.has(r.id));
+  addDeletedIds([...del]);
+}
+async function doSync(manual){
+  const tk=getCloudToken();
+  if(!tk||syncing)return;
+  syncing=true;setCloudStatus('🔄 同步中…');
+  try{
+    const remote=await cloudPull();
+    mergeCloud(remote);
+    await cloudPush();
+    localStorage.setItem('swim-last-sync',String(Date.now()));
+    setCloudStatus('✅ 已同步 '+new Date().toLocaleTimeString('zh-CN',{hour12:false}));
+    renderAll();
+  }catch(e){
+    setCloudStatus('⚠️ 同步失败：'+e.message,true);
+    if(manual)renderAll();
+  }finally{syncing=false;}
+}
+function scheduleSync(){const tk=getCloudToken();if(!tk)return;clearTimeout(syncTimer);syncTimer=setTimeout(()=>doSync(false),4000);}
+
 function buildReport(){
   const year=Math.max.apply(null,records.map(r=>+r.date.slice(0,4)));
   const rs=sortedAllAsc().filter(r=>r.date.startsWith(year));
@@ -1931,7 +2017,7 @@ document.addEventListener('DOMContentLoaded',function(){
       swRefreshing=true;
       if(window.__swUpdatePending)location.reload();
     });
-    document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate();});
+    document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){checkUpdate();doSync(false);}});
     setInterval(checkUpdate,3600000);
   }
 
@@ -1984,7 +2070,7 @@ document.addEventListener('DOMContentLoaded',function(){
     if(!(distance>0)){toast('距离需大于 0',true);return;}
     if(!(durationSec>0)){toast('时长需大于 0',true);return;}
     const rec={
-      id:editingId||uid(),date,
+      id:editingId||uid(),date,updatedAt:Date.now(),
       time:document.getElementById('f-time').value||'',
       stroke:document.getElementById('f-stroke').value,
       distance:Math.round(distance),durationSec,
@@ -2008,6 +2094,7 @@ document.addEventListener('DOMContentLoaded',function(){
     }else records.push(rec);
     const before=computeBadges().filter(b=>b[3]).map(b=>b[0]+b[1]);
     save();
+    scheduleSync();
     const newBadge=computeBadges().filter(b=>b[3]).find(b=>!before.includes(b[0]+b[1]));
     closeModal();renderAll();
     toast(newBadge?'🎉 新徽章解锁：「'+newBadge[1]+'」！':(editingId?'已更新记录':'已添加记录'));
@@ -2036,8 +2123,9 @@ document.addEventListener('DOMContentLoaded',function(){
     }
     else if(b.dataset.act==='edit')openModal(r);
     else if(confirm('确定删除 '+dateCN(r.date)+' '+r.distance+'米 这条记录吗？')){
+      addDeletedIds([r.id]);
       records=records.filter(x=>x.id!==r.id);
-      save();renderAll();toast('已删除');
+      save();scheduleSync();renderAll();toast('已删除');
     }
   });
 
@@ -2058,6 +2146,30 @@ document.addEventListener('DOMContentLoaded',function(){
   const tabEls=[...document.querySelectorAll('#tabbar .tab')];
   tabEls.forEach(t=>t.addEventListener('click',()=>switchPane(t.dataset.pane)));
   switchPane('summary');
+
+  /* 云端同步设置与状态 */
+  const openCloud=()=>{
+    document.getElementById('cloudToken').value=getCloudToken();
+    const tk=getCloudToken();
+    const last=+localStorage.getItem('swim-last-sync')||0;
+    setCloudStatus(tk?('已启用 · '+(last?'上次同步 '+new Date(last).toLocaleTimeString('zh-CN',{hour12:false}):'待首次同步')):'未配置令牌');
+    document.getElementById('cloudMask').classList.add('open');
+  };
+  const closeCloud=()=>document.getElementById('cloudMask').classList.remove('open');
+  document.getElementById('btnCloud').addEventListener('click',()=>{openCloud();});
+  document.getElementById('btnCloudClose').addEventListener('click',closeCloud);
+  document.getElementById('btnCloudSave').addEventListener('click',()=>{
+    const tk=document.getElementById('cloudToken').value.trim();
+    if(!tk){toast('请先粘贴 GitHub 访问令牌',true);return;}
+    localStorage.setItem('swim-cloud-token',tk);
+    toast('云端同步已开启');
+    doSync(true);
+  });
+  document.getElementById('btnCloudClear').addEventListener('click',()=>{
+    localStorage.removeItem('swim-cloud-token');
+    closeCloud();toast('云端同步已停用（本设备数据仍保留）');
+  });
+  document.getElementById('cloudMask').addEventListener('click',e=>{if(e.target.id==='cloudMask')closeCloud();});
 
   /* 手机端刷新按钮 */
   document.getElementById('btnRefresh').addEventListener('click',function(){
