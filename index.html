@@ -60,7 +60,10 @@ html{scroll-behavior:smooth}
 .refresh-btn.spinning{animation:rspin .6s ease}
 @keyframes rspin{to{transform:rotate(360deg)}}
 @media (max-width:768px),(display-mode:standalone){.refresh-btn{display:inline-flex}}
-.tab{flex:0 0 auto;padding:10px 15px;font-size:13px;color:var(--muted);text-decoration:none;white-space:nowrap;border-bottom:2px solid transparent;transition:.15s}
+.tab{flex:0 0 auto;padding:10px 15px;font-size:13px;color:var(--muted);text-decoration:none;white-space:nowrap;border-bottom:2px solid transparent;transition:.15s;background:none;border:none;cursor:pointer;font-family:inherit}
+.pane{display:none}
+.pane.active{display:block;animation:fadein .28s ease}
+@keyframes fadein{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 .tab:hover{color:var(--primary-dark)}
 .tab.on{color:var(--primary-dark);font-weight:700;border-bottom-color:var(--primary);background:var(--row-hover)}
 #summaryCards,#sec-pb,#sec-charts,#sec-insights,#sec-table{scroll-margin-top:60px}
@@ -225,11 +228,11 @@ footer{padding:0 0 30px;text-align:center;color:var(--muted);font-size:12px}
 
 <nav class="tabbar" id="tabbar">
   <div class="wrap">
-    <a class="tab on" href="#summaryCards">📊 总览</a>
-    <a class="tab" href="#sec-pb">🏆 纪录目标</a>
-    <a class="tab" href="#sec-charts">📈 图表</a>
-    <a class="tab" href="#sec-insights">🧠 分析</a>
-    <a class="tab" href="#sec-table">📋 记录</a>
+    <button class="tab on" data-pane="summary" type="button">📊 总览</button>
+    <button class="tab" data-pane="charts" type="button">📈 图表</button>
+    <button class="tab" data-pane="insights" type="button">🧠 分析</button>
+    <button class="tab" data-pane="table" type="button">📋 记录</button>
+    <button class="tab" data-pane="all" type="button">📄 全部</button>
   </div>
   <button class="refresh-btn" id="btnRefresh" title="刷新页面" type="button">⟳</button>
 </nav>
@@ -256,6 +259,7 @@ footer{padding:0 0 30px;text-align:center;color:var(--muted);font-size:12px}
       <button type="button" class="btn2" id="fReset" style="padding:5px 12px;font-size:12px;margin-left:8px">重置</button>
     </section>
 
+    <div class="pane active" data-pane="summary" id="pane-summary">
     <section class="card" id="adviceCard" style="margin-bottom:14px;padding:14px 16px">
       <h3 style="margin-bottom:6px">📝 今日训练建议</h3>
       <div id="adviceText"></div>
@@ -275,7 +279,9 @@ footer{padding:0 0 30px;text-align:center;color:var(--muted);font-size:12px}
       </div>
       <div class="card" style="margin-bottom:0"><h3>📅 周/月小结</h3><div id="weekCard"></div></div>
     </section>
+    </div>
 
+    <div class="pane" data-pane="charts" id="pane-charts">
     <section class="charts" id="sec-charts">
       <div class="card" style="grid-column:1/-1"><h3>📈 每次距离与配速趋势</h3><div id="chartPace"></div></div>
       <div class="card" style="grid-column:1/-1"><h3>🗺 泳程远征图（累计里程兑换的真实航线）</h3><div id="chartJourney"></div></div>
@@ -290,12 +296,16 @@ footer{padding:0 0 30px;text-align:center;color:var(--muted);font-size:12px}
       <div class="card"><h3>🔬 泳姿专项对比</h3><div id="chartStrokeCmp"></div></div>
       <div class="card"><h3>🏊 泳姿占比</h3><div id="chartStroke"></div></div>
     </section>
+    </div>
 
+    <div class="pane" data-pane="insights" id="pane-insights">
     <section class="card insights" id="sec-insights">
       <h3>🧠 智能分析</h3>
       <ul id="insightList"></ul>
     </section>
+    </div>
 
+    <div class="pane" data-pane="table" id="pane-table">
     <section class="card" id="sec-table">
       <h3>📋 记录列表（点击表头排序）</h3>
       <div class="tblwrap">
@@ -317,6 +327,7 @@ footer{padding:0 0 30px;text-align:center;color:var(--muted);font-size:12px}
         </table>
       </div>
     </section>
+    </div>
   </div>
 </main>
 
@@ -1653,6 +1664,12 @@ function updateFilterInfo(){
   const n=filteredRecords().length;
   el.textContent=(fTime!=='all'||fStrokes.length>0)?('筛选后 '+n+' 场'):'';
 }
+function switchPane(name){
+  document.querySelectorAll('.pane').forEach(p=>p.classList.toggle('active',name==='all'||p.dataset.pane===name));
+  document.querySelectorAll('#tabbar .tab').forEach(t=>t.classList.toggle('on',t.dataset.pane===name));
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
 function renderAll(){
   updateFilterInfo();renderAdvice();renderBanner();renderSummary();renderPB();renderBadgeStrip();renderGoal();renderWeekly();renderHeatmap();renderCharts();renderRadar();renderJourney();renderInsights();renderTable();
 }
@@ -1927,26 +1944,10 @@ document.addEventListener('DOMContentLoaded',function(){
     }else tip.style.display='none';
   });
 
-  /* 顶部标签导航：点击跳转 + 滚动高亮 */
-  const secIds=['summaryCards','sec-pb','sec-charts','sec-insights','sec-table'];
+  /* 顶部标签：直接切换视图 */
   const tabEls=[...document.querySelectorAll('#tabbar .tab')];
-  let spyLock=0;
-  const spy=()=>{
-    if(Date.now()<spyLock)return;
-    let cur=0;
-    secIds.forEach((id,i)=>{
-      const el=document.getElementById(id);
-      if(el&&el.getBoundingClientRect().top<=75)cur=i;
-    });
-    tabEls.forEach((t,i)=>t.classList.toggle('on',i===cur));
-  };
-  tabEls.forEach(t=>t.addEventListener('click',()=>{
-    spyLock=Date.now()+800;
-    tabEls.forEach(x=>x.classList.remove('on'));
-    t.classList.add('on');
-  }));
-  document.addEventListener('scroll',()=>requestAnimationFrame(spy),{passive:true});
-  spy();
+  tabEls.forEach(t=>t.addEventListener('click',()=>switchPane(t.dataset.pane)));
+  switchPane('summary');
 
   /* 手机端刷新按钮 */
   document.getElementById('btnRefresh').addEventListener('click',function(){
