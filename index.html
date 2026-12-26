@@ -338,7 +338,7 @@ footer{padding:0 0 30px;text-align:center;color:var(--muted);font-size:12px}
   </div>
 </main>
 
-<footer>💾 数据仅保存在本机浏览器（localStorage）· 建议定期「导出数据」备份 · 泳池长度 <input type="number" id="poolInput" min="10" max="100" step="5" style="width:64px;border:1px solid var(--input-bd);border-radius:8px;padding:4px 8px;font-size:12px;color:var(--ink);background:var(--input-bg)"> 米</footer>
+<footer>💾 数据仅保存在本机浏览器（localStorage）· 建议定期「导出数据」备份 · 泳池长度 <input type="number" id="poolInput" min="10" max="100" step="5" style="width:64px;border:1px solid var(--input-bd);border-radius:8px;padding:4px 8px;font-size:12px;color:var(--ink);background:var(--input-bg)"> 米 · <span id="appVer" style="margin-left:10px"></span></footer>
 
 <div class="modal-mask" id="mask">
   <div class="modal">
@@ -416,6 +416,7 @@ footer{padding:0 0 30px;text-align:center;color:var(--muted);font-size:12px}
 <script>
 'use strict';
 /* ============ 基础 ============ */
+const APP_VER='2026.12.26-3';
 const STORE_KEY='swim-log-v2';
 const STROKES=['自由泳','蛙泳','蛙自交替','仰泳','蝶泳','混合泳'];
 const PALETTE=['#0e9bb5','#ff8a3d','#4caf7d','#7c6ff0','#e5537e'];
@@ -1735,6 +1736,7 @@ document.addEventListener('DOMContentLoaded',function(){
     else{e.target.value=getPool();toast('泳池长度需在 10~100 米之间',true);}
   });
   document.getElementById('poolInput').value=getPool();
+  document.getElementById('appVer').textContent='版本 '+APP_VER;
 
   /* 全局筛选：时间/泳姿 */
   document.querySelectorAll('#filterbar .fchip[data-ft]').forEach(b=>b.addEventListener('click',()=>setFTime(b.dataset.ft)));
