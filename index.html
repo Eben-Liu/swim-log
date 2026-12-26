@@ -68,6 +68,9 @@ main{padding:16px 0 20px}
 .fchip:hover{border-color:var(--primary)}
 .fchip.on{background:var(--primary);border-color:var(--primary);color:#fff;font-weight:600}
 .f-count{font-size:12px;font-weight:700;color:var(--primary-dark);margin-left:auto}
+.badge-strip{display:flex;gap:6px;margin-top:12px;flex-wrap:wrap;align-items:center}
+.badge-strip span{font-size:19px;opacity:.32;filter:grayscale(1);border:1px solid var(--line);border-radius:8px;padding:2px 7px;cursor:default}
+.badge-strip span.on{opacity:1;filter:none;border-color:#ffd982;background:rgba(255,217,130,.16)}
 .pb-grid{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:12px;margin:14px 0}
 @media (max-width:900px){.pb-grid{grid-template-columns:1fr 1fr}}
 @media (max-width:640px){.pb-grid{grid-template-columns:1fr}}
@@ -221,12 +224,17 @@ footer{padding:0 0 30px;text-align:center;color:var(--muted);font-size:12px}
       <button type="button" class="btn2" id="fReset" style="padding:5px 12px;font-size:12px;margin-left:8px">重置</button>
     </section>
 
+    <section class="card" id="adviceCard" style="margin-bottom:14px;padding:14px 16px">
+      <h3 style="margin-bottom:6px">📝 今日训练建议</h3>
+      <div id="adviceText"></div>
+    </section>
+
     <div class="banner" id="banner" style="display:none"></div>
 
     <section class="cards" id="summaryCards"></section>
 
     <section class="pb-grid" id="sec-pb">
-      <div class="card" style="margin-bottom:0"><h3>🏆 个人纪录 PB</h3><div id="pbList"></div></div>
+      <div class="card" style="margin-bottom:0"><h3>🏆 个人纪录 PB</h3><div id="pbList"></div><div class="badge-strip" id="badgeStrip"></div></div>
       <div class="card" style="margin-bottom:0"><h3>🎯 本周目标</h3>
         <div class="ring-wrap">
           <div id="goalRing"></div>
@@ -238,10 +246,12 @@ footer{padding:0 0 30px;text-align:center;color:var(--muted);font-size:12px}
 
     <section class="charts" id="sec-charts">
       <div class="card" style="grid-column:1/-1"><h3>📈 每次距离与配速趋势</h3><div id="chartPace"></div></div>
+      <div class="card" style="grid-column:1/-1"><h3>🗺 泳程远征图（累计里程兑换的真实航线）</h3><div id="chartJourney"></div></div>
       <div class="card" style="grid-column:1/-1"><h3>🗓 打卡热力图（近一年，颜色越深游得越远）</h3><div id="chartHeat"></div></div>
       <div class="card"><h3>🏔 累计里程</h3><div id="chartCum"></div></div>
       <div class="card"><h3>🗓 星期分布</h3><div id="chartWeek"></div></div>
       <div class="card"><h3>❤️ 心率趋势</h3><div id="chartHr"></div></div>
+      <div class="card"><h3>🕸 能力雷达（随筛选变化）</h3><div id="chartRadar"></div></div>
       <div class="card"><h3>🌀 SWOLF 效率趋势（越低越高效）</h3><div id="chartSwolf"></div></div>
       <div class="card"><h3>⚡ 训练强度构成（有氧/无氧/燃脂 分钟）</h3><div id="chartTE"></div></div>
       <div class="card"><h3>🏋️ 训练负荷（近8周 · 橙色为本周）</h3><div id="chartLoad"></div></div>
@@ -1346,6 +1356,131 @@ function countUp(el,to,dec,suffix,dur){
   };
   requestAnimationFrame(step);
 }
+/* ===== 徽章引擎 + 能力雷达 + 今日建议 + 泳程远征（共用） ===== */
+function computeBadges(){
+  const n=records.length;
+  const dist=records.reduce((a,r)=>a+r.distance,0);
+  const bests=records.map(r=>r.swolfBest).filter(v=>v);
+  const minBest=bests.length?Math.min(...bests):null;
+  const hrs=records.map(r=>r.avgHr).filter(v=>v);
+  const minHr=hrs.length?Math.min(...hrs):null;
+  const paces=records.map(paceOf).filter(v=>v>0);
+  const minPace=paces.length?Math.min(...paces):null;
+  const maxDist=records.reduce((a,r)=>Math.max(a,r.distance),0);
+  const days=[...new Set(records.map(r=>r.date))].sort();
+  let maxS=0,cur=0,prev=null;
+  days.forEach(d=>{if(prev&&(new Date(d)-new Date(prev))/864e5===1)cur++;else cur=1;maxS=Math.max(maxS,cur);prev=d;});
+  return [
+    ['🌊','启程','完成第 1 场记录',n>=1,null],
+    ['🎯','万米俱乐部','累计游满 10 千米',dist>=10000,[dist,10000]],
+    ['⚡','效率精英','最佳单趟 SWOLF ≤ 45',minBest!=null&&minBest<=45,null],
+    ['💓','从容之心','单场平均心率 ≤ 125',minHr!=null&&minHr<=125,null],
+    ['🏃','破壁之战','单场配速进入 2\'20"',minPace!=null&&minPace<=140,null],
+    ['🔥','三连击','连续 3 天游泳',maxS>=3,null],
+    ['🐟','1500米挑战','单次游满 1500 米',maxDist>=1500,[maxDist,1500]],
+    ['🏔','25千米里程碑','累计游满 25 千米',dist>=25000,[dist,25000]],
+  ];
+}
+function renderBadgeStrip(){
+  const el=document.getElementById('badgeStrip');
+  const bs=computeBadges();
+  el.innerHTML=bs.map(b=>'<span class="'+(b[3]?'on':'')+'" title="'+esc(b[1]+' · '+b[2]+(b[3]?'（已解锁）':'（未解锁）'))+'">'+b[0]+'</span>').join('')+
+    '<span style="font-size:12px;color:var(--muted);border:none">'+bs.filter(b=>b[3]).length+'/'+bs.length+'</span>';
+}
+
+function renderRadar(){
+  const el=document.getElementById('chartRadar');
+  const fr=filteredRecords();
+  if(!fr.length){el.innerHTML=noData();return;}
+  const avg=a=>a.reduce((x,y)=>x+y,0)/(a.length||1);
+  const n=fr.length;
+  const dist=fr.reduce((a,r)=>a+r.distance,0);
+  const dur=fr.reduce((a,r)=>a+r.durationSec,0);
+  const pace=dist>0?dur/(dist/100):240;
+  const sw=fr.filter(r=>r.swolfAvg).map(r=>r.swolfAvg);
+  const avgSw=sw.length?avg(sw):80;
+  const hrs=fr.filter(r=>r.avgHr).map(r=>r.avgHr);
+  const hr=hrs.length?avg(hrs):140;
+  const span=Math.max((new Date(fr[n-1].date)-new Date(fr[0].date))/864e5,1);
+  const perWeek=n/span*7;
+  const maxDist=fr.reduce((a,r)=>Math.max(a,r.distance),0);
+  const axes=[
+    ['速度',Math.max(0,Math.min(1,(240-pace)/120))],
+    ['耐力',Math.max(0,Math.min(1,(maxDist-500)/1000))],
+    ['效率',Math.max(0,Math.min(1,(80-avgSw)/30))],
+    ['心肺',Math.max(0,Math.min(1,(150-hr)/30))],
+    ['坚持',Math.max(0,Math.min(1,perWeek/4))],
+  ];
+  const cx=150,cy=118,R=86;
+  const ang=i=>-Math.PI/2+i*2*Math.PI/5;
+  const pt=(i,f)=>[+(cx+R*f*Math.cos(ang(i))).toFixed(1),+(cy+R*f*Math.sin(ang(i))).toFixed(1)];
+  let g='';
+  [1,.75,.5,.25].forEach(f=>{
+    g+='<polygon points="'+[0,1,2,3,4].map(i=>pt(i,f).join(',')).join(' ')+'" fill="none" stroke="var(--ch-grid)"/>';
+  });
+  [0,1,2,3,4].forEach(i=>{const p=pt(i,1);g+='<line x1="'+cx+'" y1="'+cy+'" x2="'+p[0]+'" y2="'+p[1]+'" stroke="var(--ch-grid)"/>';});
+  g+='<polygon points="'+axes.map((a,i)=>pt(i,a[1]).join(',')).join(' ')+'" fill="rgba(14,155,181,.25)" stroke="#0e9bb5" stroke-width="2"/>';
+  axes.forEach((a,i)=>{
+    const lp=pt(i,1.24);
+    g+='<text x="'+lp[0]+'" y="'+(lp[1]+4)+'" text-anchor="middle" font-size="12" font-weight="700" fill="var(--head)">'+a[0]+'</text>';
+    const sp=pt(i,0.72);
+    g+='<text x="'+sp[0]+'" y="'+(sp[1]+4)+'" text-anchor="middle" font-size="10" fill="var(--primary-dark)">'+Math.round(a[1]*100)+'</text>';
+  });
+  el.innerHTML='<svg viewBox="0 0 300 250" width="100%">'+g+'</svg><div class="legend">五维能力值（满分 100）：基于当前筛选范围的配速 / 距离 / SWOLF / 心率 / 频率</div>';
+}
+
+function renderAdvice(){
+  const el=document.getElementById('adviceText');
+  const asc=sortedAllAsc();
+  if(!asc.length){el.innerHTML='先添加第一场记录，教练就能开始给你排课啦。';return;}
+  const today=todayStr();
+  const swamToday=asc.some(r=>r.date===today);
+  const last=asc[asc.length-1];
+  const lastGap=Math.round((new Date(today)-new Date(last.date))/864e5);
+  const last3=asc.slice(-3);
+  const hard3=last3.length===3&&last3.every(r=>(r.avgHr&&r.avgHr>=138)||paceOf(r)<=145);
+  const since=fmtD(new Date(Date.now()-7*864e5));
+  const days7=asc.filter(r=>r.date>=since);
+  const load7=days7.reduce((a,r)=>a+(r.durationSec/60)*(r.avgHr?Math.min(1.3,Math.max(0.6,r.avgHr/140)):1),0);
+  let title,why;
+  if(swamToday){title='今天已打卡 ✓';why='记录完成得漂亮！明天视恢复情况决定：疲劳就排酸游，状态好就上质量课。';}
+  else if(lastGap>=3){title='🚀 满血复出日';why='已休息 '+lastGap+' 天，超量恢复就位。热身后安排质量课：8×100米间歇，冲击一下最佳SWOLF！';}
+  else if(hard3){title='🛑 强制休息日';why='最近三场强度都很高（心率或配速逼近极限），膝盖和肩膀在报警。今天岸边拉伸就好，明天再下水。';}
+  else if(load7>170){title='💧 主动恢复日';why='近 7 天负荷约 '+Math.round(load7)+'，不小了。今天 30 分钟排酸游：配速 3\'30" 以上、心率 ≤120，只放松不提速。';}
+  else{title='⭐ 质量课日';why='状态在线。建议主项自由泳 800~1000 米：前半匀速巡航，最后 300 米渐进提速收尾。';}
+  el.innerHTML='<div style="font-size:15px;font-weight:700;color:var(--primary-dark)">'+title+'</div><div style="font-size:13px;color:var(--head);margin-top:3px">'+why+'</div>';
+}
+
+function renderJourney(){
+  const el=document.getElementById('chartJourney');
+  const km=records.reduce((a,r)=>a+r.distance,0)/1000;
+  const stops=[['出发点',0],['西湖',13.7],['琼州海峡',22.5],['英吉利海峡',33]];
+  const W=560,H=118,x0=58,x1=516,y=58;
+  const xAt=v=>x0+(x1-x0)*Math.min(Math.max(v,0),33)/33;
+  const wave=(fromX,toX)=>{
+    let d='M '+fromX+' '+y;
+    const n=Math.max(2,Math.round((toX-fromX)/16)),seg=(toX-fromX)/n;
+    for(let i=0;i<n;i++){
+      const mx=fromX+seg*(i+0.5);
+      d+=' Q '+mx.toFixed(1)+' '+(y+(i%2?-8:8)).toFixed(1)+' '+(fromX+seg*(i+1)).toFixed(1)+' '+y;
+    }
+    return d;
+  };
+  const xk=xAt(km);
+  let svg='<path d="'+wave(x0,x1)+'" fill="none" stroke="var(--ch-grid)" stroke-width="5" stroke-linecap="round"/>';
+  if(km>0)svg+='<path d="'+wave(x0,xk)+'" fill="none" stroke="#0e9bb5" stroke-width="5" stroke-linecap="round"/>';
+  stops.forEach(s=>{
+    const sx=xAt(s[1]);
+    svg+='<circle cx="'+sx+'" cy="'+y+'" r="5.5" fill="#fff" stroke="#0e9bb5" stroke-width="2.5"/>';
+    svg+='<text x="'+sx+'" y="'+(y-12)+'" text-anchor="middle" font-size="10" fill="var(--ch-text)">'+s[1]+' km</text>';
+    svg+='<text x="'+sx+'" y="'+(y+24)+'" text-anchor="middle" font-size="11" fill="var(--ch-text)">'+s[0]+'</text>';
+  });
+  svg+='<text x="'+xk+'" y="'+(y-30)+'" text-anchor="middle" font-size="18">🏊</text>';
+  svg+='<text x="'+xk+'" y="'+(y+42)+'" text-anchor="middle" font-size="12" font-weight="700" fill="var(--primary-dark)">当前 '+km.toFixed(2)+' km</text>';
+  const remain=km>=33?'已完赛英吉利距离 🎉':('距英吉利海峡还差 '+(33-km).toFixed(2)+' km');
+  el.innerHTML='<svg viewBox="0 0 '+W+' '+H+'" width="100%">'+svg+'</svg><div style="text-align:center;font-size:13px;color:var(--head)">'+remain+'（航线为示意，里程真实累计）</div>';
+}
+
 function buildReport(){
   const year=Math.max.apply(null,records.map(r=>+r.date.slice(0,4)));
   const rs=sortedAllAsc().filter(r=>r.date.startsWith(year));
@@ -1389,16 +1524,7 @@ function buildReport(){
     return '<div class="r-bar"><div class="t"><span>'+l[0]+'（'+l[1]+'）</span><span>'+txt+'</span></div><div class="tr"><i style="width:'+pct.toFixed(1)+'%"></i></div></div>';
   }).join('');
   const chips=arr=>'<div class="r-chips">'+arr.map(c=>'<div class="r-chip"><div class="v">'+c[1]+'</div><div class="l">'+c[0]+'</div></div>').join('')+'</div>';
-  const badges=[
-    ['🌊','启程','完成第 1 场记录',n>=1,null],
-    ['🎯','万米俱乐部','累计游满 10 千米',km>=10,[dist,10000]],
-    ['⚡','效率精英','最佳单趟 SWOLF ≤ 45',minBest!=null&&minBest<=45,null],
-    ['💓','从容之心','单场平均心率 ≤ 125',!!calm&&calm.avgHr<=125,null],
-    ['🏃','破壁之战','单场配速进入 2\'20"',minPace<=140,null],
-    ['🔥','三连击','连续 3 天游泳',maxS>=3,null],
-    ['🐟','1500米挑战','单次游满 1500 米',maxDist.distance>=1500,[maxDist.distance,1500]],
-    ['🏔','25千米里程碑','累计游满 25 千米',km>=25,[dist,25000]],
-  ];
+  const badges=computeBadges();
   const done=badges.filter(b=>b[3]).length;
   const badgeHtml=badges.map(b=>{
     let tail=b[3]?'<div class="ds" style="color:#ffd982">已解锁 ✓</div>':'';
@@ -1496,7 +1622,7 @@ function updateFilterInfo(){
   el.textContent=(fTime!=='all'||fStrokes.length>0)?('筛选后 '+n+' 场'):'';
 }
 function renderAll(){
-  updateFilterInfo();renderBanner();renderSummary();renderPB();renderGoal();renderWeekly();renderHeatmap();renderCharts();renderInsights();renderTable();
+  updateFilterInfo();renderAdvice();renderBanner();renderSummary();renderPB();renderBadgeStrip();renderGoal();renderWeekly();renderHeatmap();renderCharts();renderRadar();renderJourney();renderInsights();renderTable();
 }
 
 function toast(msg,err){
@@ -1721,8 +1847,11 @@ document.addEventListener('DOMContentLoaded',function(){
       const i=records.findIndex(x=>x.id===editingId);
       if(i>=0){rec.demo=records[i].demo;records[i]=rec;}
     }else records.push(rec);
-    save();closeModal();renderAll();
-    toast(editingId?'已更新记录':'已添加记录');
+    const before=computeBadges().filter(b=>b[3]).map(b=>b[0]+b[1]);
+    save();
+    const newBadge=computeBadges().filter(b=>b[3]).find(b=>!before.includes(b[0]+b[1]));
+    closeModal();renderAll();
+    toast(newBadge?'🎉 新徽章解锁：「'+newBadge[1]+'」！':(editingId?'已更新记录':'已添加记录'));
   });
 
   /* 列表排序与操作 */
