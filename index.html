@@ -52,9 +52,14 @@ header .sub{font-size:12px;opacity:.85;margin-top:2px}
 .btn.primary{background:#fff;color:var(--primary-dark);border-color:#fff;font-weight:600}
 .btn.primary:hover{background:#e8f7fb}
 html{scroll-behavior:smooth}
-.tabbar{position:sticky;top:0;z-index:20;background:var(--bg);background:color-mix(in srgb,var(--bg) 80%,transparent);border-bottom:1px solid var(--line);box-shadow:0 2px 12px rgba(9,60,90,.08);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
-.tabbar .wrap{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+.tabbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;background:var(--bg);background:color-mix(in srgb,var(--bg) 80%,transparent);border-bottom:1px solid var(--line);box-shadow:0 2px 12px rgba(9,60,90,.08);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.tabbar .wrap{flex:1;min-width:0;display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
 .tabbar .wrap::-webkit-scrollbar{display:none}
+.refresh-btn{flex:0 0 auto;width:34px;height:34px;margin:4px 8px 4px 4px;border-radius:50%;border:1px solid var(--input-bd);background:var(--input-bg);color:var(--primary-dark);font-size:17px;line-height:1;cursor:pointer;display:none;align-items:center;justify-content:center;transition:transform .3s}
+.refresh-btn:hover{border-color:var(--primary)}
+.refresh-btn.spinning{animation:rspin .6s ease}
+@keyframes rspin{to{transform:rotate(360deg)}}
+@media (max-width:768px),(display-mode:standalone){.refresh-btn{display:inline-flex}}
 .tab{flex:0 0 auto;padding:10px 15px;font-size:13px;color:var(--muted);text-decoration:none;white-space:nowrap;border-bottom:2px solid transparent;transition:.15s}
 .tab:hover{color:var(--primary-dark)}
 .tab.on{color:var(--primary-dark);font-weight:700;border-bottom-color:var(--primary);background:var(--row-hover)}
@@ -226,6 +231,7 @@ footer{padding:0 0 30px;text-align:center;color:var(--muted);font-size:12px}
     <a class="tab" href="#sec-insights">🧠 分析</a>
     <a class="tab" href="#sec-table">📋 记录</a>
   </div>
+  <button class="refresh-btn" id="btnRefresh" title="刷新页面" type="button">⟳</button>
 </nav>
 
 <main>
@@ -1941,6 +1947,12 @@ document.addEventListener('DOMContentLoaded',function(){
   }));
   document.addEventListener('scroll',()=>requestAnimationFrame(spy),{passive:true});
   spy();
+
+  /* 手机端刷新按钮 */
+  document.getElementById('btnRefresh').addEventListener('click',function(){
+    this.classList.add('spinning');
+    setTimeout(()=>location.reload(),350);
+  });
 
   renderAll();
 
