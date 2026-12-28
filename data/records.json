@@ -461,29 +461,9 @@
       "updatedAt": 0,
       "note": "与App截图核对一致；单趟划水降至13.4次",
       "demo": false
-    },
-    {
-      "id": "my703xcsewexh",
-      "date": "2026-12-28",
-      "time": "09:00",
-      "stroke": "自由泳",
-      "distance": 1020,
-      "durationSec": 1398,
-      "calories": 317,
-      "avgHr": 145,
-      "maxHr": 165,
-      "laps": 34,
-      "strokes": 456,
-      "swolfAvg": 54,
-      "swolfBest": 44,
-      "teScore": null,
-      "aerMin": null,
-      "anaerMin": 11.4,
-      "burnMin": null,
-      "updatedAt": 1798445655965,
-      "note": "",
-      "demo": false
     }
   ],
-  "deletedIds": []
+  "deletedIds": [
+    "my703xcsewexh"
+  ]
 }
